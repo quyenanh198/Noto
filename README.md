@@ -60,3 +60,12 @@ Conventions:
 - `.github/workflows/ci.yml` runs on every push and pull request: typecheck, unit tests, production build, Playwright end-to-end tests. The built web app is attached to the run as the `noto-webapp` artifact.
 - `.github/workflows/deploy.yml` builds the app on every push to `main` and publishes it to GitHub Pages at `https://quyenanh198.github.io/Noto/`. Pages must be enabled once by hand — Settings → Pages → Source: "GitHub Actions" — because a workflow token may not create the Pages site itself; the deploy job fails with "Resource not accessible by integration" until that is done.
 - The app is served from a sub-path on Pages, so the build reads `VITE_BASE_PATH` (for example `/Noto/`); local builds default to `/`.
+
+## Running on Cloudflare
+
+`cloud/` serves the same app and the same `/api/vault` from Cloudflare, so the notes stay available while the Mac is off. The notes live in one SQLite-backed Durable Object; `npm run deploy:cloud` builds and deploys.
+
+- The site is behind Cloudflare Access, and the Worker checks the Access token itself: without `ACCESS_ISSUER` and `ACCESS_AUD` in `cloud/wrangler.jsonc` it refuses every request.
+- One note holds at most 1.9 MB of text.
+- Durable Objects can be restored to any point in the last 30 days. For your own copy, use the export in Settings.
+- The vault on the Mac (`server/server.js`) is separate; nothing is synced between the two.
