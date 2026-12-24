@@ -75,6 +75,7 @@ export function registerCoreCommands(): () => void {
       checkCallback: () => ws().activeFile !== null && !ws().graphOpen,
       callback: () => ws().toggleViewMode(),
     }),
+    app.commands.register({ id: 'home:open', name: 'Go to home page', callback: () => ws().goHome() }),
     app.commands.register({ id: 'view:toggle-left-sidebar', name: 'Toggle left sidebar', callback: () => ws().toggleLeftSidebar() }),
     app.commands.register({ id: 'view:toggle-right-sidebar', name: 'Toggle right sidebar', callback: () => ws().toggleRightSidebar() }),
     app.commands.register({ id: 'view:files', name: 'Show file explorer', callback: () => ws().setLeftTab('files') }),

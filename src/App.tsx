@@ -8,6 +8,7 @@ import { MarkdownEditor } from './features/editor/MarkdownEditor';
 import { ReadingView } from './features/editor/ReadingView';
 import { FileExplorer } from './features/explorer/FileExplorer';
 import { GraphView } from './features/graph/GraphView';
+import { HomeView } from './features/home/HomeView';
 import { OutlinePane } from './features/outline/OutlinePane';
 import { CommandPalette } from './features/palette/CommandPalette';
 import { QuickSwitcher } from './features/palette/QuickSwitcher';
@@ -15,6 +16,7 @@ import { SearchPane } from './features/search/SearchPane';
 import { SettingsModal } from './features/settings/SettingsModal';
 import { TagsPane } from './features/tags/TagsPane';
 import { useIndexRevision, useVaultRevision } from './state/hooks';
+import { isNarrow, onNarrowChange } from './state/narrow';
 import { useWorkspace, type LeftTab, type RightTab } from './state/store';
 import './styles/theme.css';
 import './styles/app.css';
@@ -33,6 +35,7 @@ export default function App() {
 
   useEffect(() => {
     document.body.className = `theme-${theme}`;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#5c3aa0' : '#d3c5ff');
     document.documentElement.style.setProperty('--font-size', `${fontSize}px`);
   }, [theme, fontSize]);
 
@@ -44,6 +47,20 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // The sidebars start closed on a phone, and come back when the window is widened again.
+  useEffect(() => {
+    let wide: { leftSidebarOpen: boolean; rightSidebarOpen: boolean } | null = null;
+    const apply = (narrow: boolean) => {
+      const { leftSidebarOpen, rightSidebarOpen, closeSidebars } = useWorkspace.getState();
+      if (narrow) {
+        wide = { leftSidebarOpen, rightSidebarOpen };
+        closeSidebars();
+      } else if (wide) useWorkspace.setState(wide);
+    };
+    if (isNarrow()) apply(true);
+    return onNarrowChange(apply);
+  }, []);
+
   if (!ready) return <div className="loading-screen">Loading vault…</div>;
 
   return (
@@ -52,12 +69,20 @@ export default function App() {
       <LeftSidebar />
       <Workspace />
       <RightSidebar />
+      <DrawerBackdrop />
       <StatusBar />
       <CommandPalette />
       <QuickSwitcher />
       <SettingsModal />
     </div>
   );
+}
+
+/** Behind an open sidebar on a phone (hidden by CSS on wider screens); tapping it closes the sidebar. */
+function DrawerBackdrop() {
+  const open = useWorkspace((s) => s.leftSidebarOpen || s.rightSidebarOpen);
+  const close = useWorkspace((s) => s.closeSidebars);
+  return open ? <button className="drawer-backdrop" aria-label="Close sidebar" onClick={close} /> : null;
 }
 
 function Ribbon() {
@@ -69,6 +94,9 @@ function Ribbon() {
   };
   return (
     <nav className="ribbon" aria-label="Ribbon">
+      <button className={`clickable-icon ${!ws.activeFile && !ws.graphOpen ? 'is-active' : ''}`} title="Home" aria-label="Home" onClick={ws.goHome}>
+        <Icons.home />
+      </button>
       <button className={`clickable-icon ${ws.leftSidebarOpen && ws.leftTab === 'files' ? 'is-active' : ''}`} title="Files" aria-label="Files" onClick={() => toggleLeft('files')}>
         <Icons.files />
       </button>
@@ -163,7 +191,7 @@ function Workspace() {
       <TabBar />
       <div className="view-header">
         <div className="view-header-title" data-testid="view-title">
-          {ws.graphOpen ? 'Graph view' : active ? active : ''}
+          {ws.graphOpen ? 'Graph view' : active ? active : 'Home'}
         </div>
         <div className="view-header-actions">
           <button className="clickable-icon" title={app.commands.withHotkey('Navigate back', 'nav:back')} aria-label="Navigate back" onClick={ws.goBack} disabled={ws.historyIndex <= 0}>
@@ -183,6 +211,9 @@ function Workspace() {
               {mode === 'source' ? <Icons.book /> : <Icons.edit />}
             </button>
           )}
+          <button className="clickable-icon narrow-only" title="More commands" aria-label="More commands" onClick={() => ws.setModal('commands')}>
+            <Icons.more />
+          </button>
           <button className={`clickable-icon ${ws.rightSidebarOpen ? 'is-active' : ''}`} title="Toggle right sidebar" aria-label="Toggle right sidebar" onClick={ws.toggleRightSidebar}>
             <Icons.panelRight />
           </button>
@@ -192,7 +223,7 @@ function Workspace() {
         {ws.graphOpen ? (
           <GraphView />
         ) : !active || !file ? (
-          <EmptyState />
+          <HomeView />
         ) : mode === 'source' ? (
           <MarkdownEditor key={active} path={active} />
         ) : (
@@ -200,17 +231,6 @@ function Workspace() {
         )}
       </div>
     </main>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="empty-state" data-testid="empty-state">
-      <div className="empty-title">No file is open</div>
-      <button onClick={() => void app.commands.execute('file:new')}>{app.commands.withHotkey('Create new note', 'file:new')}</button>
-      <button onClick={() => void app.commands.execute('switcher:open')}>{app.commands.withHotkey('Open quick switcher', 'switcher:open')}</button>
-      <button onClick={() => void app.commands.execute('graph:open')}>{app.commands.withHotkey('Open graph view', 'graph:open')}</button>
-    </div>
   );
 }
 

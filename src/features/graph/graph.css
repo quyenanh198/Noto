@@ -8,7 +8,7 @@
   user-select: none;
 }
 .graph-view.is-local {
-  background: var(--background-secondary);
+  background: transparent;
 }
 
 .graph-canvas {

@@ -318,3 +318,49 @@ test.describe('settings', () => {
     await expect(table.locator('tr[data-command="modal:close"]')).toHaveCount(0);
   });
 });
+
+test.describe('home page', () => {
+  test('lists recent notes and opens one', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Home' }).click();
+    await expect(page.getByTestId('home-view')).toBeVisible();
+    await expect(page.getByTestId('tab-bar').locator('.tab')).toHaveCount(1);
+    await page.locator('[data-testid="home-note"][data-path="Linking notes.md"]').click();
+    await expect(page.getByTestId('view-title')).toHaveText('Linking notes.md');
+  });
+});
+
+test.describe('phone layout', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('the note fills the screen and the sidebars are drawers', async ({ page }) => {
+    await openApp(page);
+    const left = page.getByTestId('left-sidebar');
+    const right = page.getByTestId('right-sidebar');
+    await expect(left).toBeHidden();
+    await expect(right).toBeHidden();
+    expect((await page.getByTestId('view-content').boundingBox())!.width).toBeGreaterThan(350);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await page.getByRole('button', { name: 'Files', exact: true }).tap();
+    await expect(left).toBeVisible();
+    await page.locator('[data-testid="explorer-item"][data-path="Markdown syntax.md"]').tap();
+    await expect(left).toBeHidden();
+    await expect(page.getByTestId('view-title')).toHaveText('Markdown syntax.md');
+
+    await page.getByRole('button', { name: 'Toggle right sidebar' }).tap();
+    await expect(right).toBeVisible();
+    await page.getByRole('button', { name: 'Files', exact: true }).tap();
+    await expect(left).toBeVisible();
+    await expect(right).toBeHidden();
+    await page.touchscreen.tap(380, 300);
+    await expect(left).toBeHidden();
+  });
+
+  test('the sidebars return when the window is widened', async ({ page }) => {
+    await openApp(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByTestId('left-sidebar')).toBeVisible();
+    await expect(page.getByTestId('right-sidebar')).toBeVisible();
+  });
+});

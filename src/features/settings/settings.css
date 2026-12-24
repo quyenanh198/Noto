@@ -163,7 +163,7 @@
 .segmented {
   display: inline-flex;
   border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
+  border-radius: 99px;
   overflow: hidden;
 }
 .segmented button {
@@ -323,4 +323,37 @@
   background: var(--code-bg);
   font-family: var(--font-monospace);
   font-size: 0.9em;
+}
+
+@media (max-width: 720px) {
+  .modal.settings-modal {
+    flex-direction: column;
+    height: 86dvh;
+    max-height: 86dvh;
+  }
+  .settings-nav {
+    flex-direction: row;
+    width: auto;
+    padding: 10px;
+    border-right: none;
+    border-bottom: 1px solid var(--background-modifier-border);
+    overflow-x: auto;
+  }
+  .settings-nav-title {
+    display: none;
+  }
+  .settings-nav-item {
+    flex: none;
+    min-height: 40px;
+  }
+  .settings-header {
+    padding-left: 18px;
+  }
+  .settings-body {
+    padding: 0 18px 16px;
+  }
+  .setting-item {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 }
