@@ -129,7 +129,7 @@ describe('the vault', () => {
   it('rejects bad paths, bad JSON and notes too large for a row', async () => {
     for (const path of ['', '  ', '/', '../x', 'a/../../x', 5, 'a\0b']) expect((await call('POST', '/api/vault/file', { path })).status).toBe(400);
     expect((await call('POST', '/api/vault/file', '{')).status).toBe(400);
-    expect((await write('big.md', 'ế'.repeat(700_000))).status).toBe(413);
+    expect((await write('big.md', 'ế'.repeat(2_600_000))).status).toBe(413);
     expect((await call('GET', '/api/other')).status).toBe(404);
     expect((await call('PUT', '/api/vault/file', {})).status).toBe(404);
   });

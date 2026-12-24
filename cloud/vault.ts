@@ -17,8 +17,8 @@ export interface Sql {
   exec(query: string, ...values: Value[]): { toArray(): Record<string, unknown>[] };
 }
 
-// A Durable Object row holds 2 MB at most, path included.
-const MAX_NOTE_BYTES = 1_900_000;
+// A Durable Object row holds 8 MB at most, path included.
+const MAX_NOTE_BYTES = 7_500_000;
 
 export function safePath(value: unknown): string {
   if (typeof value !== 'string') throw new VaultError(400, 'invalid_path');

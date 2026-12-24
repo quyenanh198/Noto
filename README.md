@@ -66,6 +66,6 @@ Conventions:
 `cloud/` serves the same app and the same `/api/vault` from Cloudflare, so the notes stay available while the Mac is off. The notes live in one SQLite-backed Durable Object; `npm run deploy:cloud` builds and deploys.
 
 - The site is behind Cloudflare Access, and the Worker checks the Access token itself: without `ACCESS_ISSUER` and `ACCESS_AUD` in `cloud/wrangler.jsonc` it refuses every request.
-- One note holds at most 1.9 MB of text.
+- One note holds at most 7.5 MB of text.
 - Durable Objects can be restored to any point in the last 30 days. For your own copy, use the export in Settings.
 - The vault on the Mac (`server/server.js`) is separate; nothing is synced between the two.

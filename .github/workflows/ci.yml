@@ -8,7 +8,8 @@ on:
 jobs:
   test:
     name: Typecheck, unit tests, build, e2e
-    runs-on: ubuntu-latest
+    # Playwright 1.56 has no browser builds for newer Ubuntu images.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

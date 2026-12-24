@@ -9,7 +9,7 @@ export interface Env extends AccessEnv {
   VAULT: DurableObjectNamespace;
 }
 
-const MAX_BODY = 8 * 1024 * 1024;
+const MAX_BODY = 16 * 1024 * 1024;
 const RAW_TYPES: Record<string, string> = { svg: 'image/svg+xml', json: 'application/json; charset=utf-8' };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
