@@ -40,6 +40,7 @@ src/
     search/search.ts     full-text search and its query language ("phrase", -not, tag:, path:, file:, /regex/)
     search/fuzzy.ts      fuzzy matching and match highlighting for the quick switcher and command palette
   state/store.ts         zustand workspace store (tabs, active file, view modes, sidebars, theme, modal)
+  state/narrow.ts        phone-sized layout check (720px); the sidebars are drawers there
   state/hooks.ts         useVaultRevision / useIndexRevision re-render hooks
   commands/registry.ts   CommandRegistry with hotkeys; commands/coreCommands.ts registers the built-ins
   features/<name>/       one folder per UI feature (explorer, editor, search, palette, graph, …)

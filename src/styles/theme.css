@@ -1,87 +1,107 @@
 /* Theme variables, modeled on Obsidian's default theme. Feature CSS should use these tokens. */
 :root {
-  --font-interface: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-interface: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-text: var(--font-interface);
+  /* Headings only. Condensed; both families cover Vietnamese. */
+  --font-display: 'Noto Serif Display Variable', 'Iowan Old Style', Georgia, serif;
   --font-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --font-size: 16px;
   --font-ui-small: 13px;
   --font-ui-smaller: 12px;
   --line-height: 1.6;
-  --radius-s: 4px;
-  --radius-m: 8px;
+  --radius-s: 9px;
+  --radius-m: 16px;
   --sidebar-width: 280px;
-  --ribbon-width: 44px;
-  --header-height: 40px;
-  --status-height: 22px;
+  --ribbon-width: 52px;
+  --header-height: 48px;
+  --status-height: 30px;
   --editor-max-width: 760px;
-  --transition: 120ms ease;
+  --transition: 160ms ease;
 }
 
 .theme-dark {
-  --background-primary: #1e1e1e;
-  --background-primary-alt: #1a1a1a;
-  --background-secondary: #262626;
-  --background-secondary-alt: #2a2a2a;
-  --background-modifier-border: #363636;
-  --background-modifier-hover: rgba(255, 255, 255, 0.06);
-  --background-modifier-active: rgba(255, 255, 255, 0.1);
-  --background-modifier-form-field: #1a1a1a;
-  --background-modifier-error: #3d1f1f;
-  --text-normal: #dcddde;
-  --text-muted: #999999;
-  --text-faint: #666666;
-  --text-on-accent: #ffffff;
-  --text-error: #fb464c;
-  --text-highlight-bg: rgba(255, 208, 0, 0.35);
-  --text-selection: rgba(124, 58, 237, 0.35);
-  --interactive-accent: #7f6df2;
-  --interactive-accent-hover: #8875ff;
-  --link-color: #a88bfa;
-  --link-unresolved: #b9a5ff;
-  --tag-color: #a88bfa;
-  --tag-bg: rgba(127, 109, 242, 0.15);
-  --code-bg: #2a2a2a;
-  --scrollbar-thumb: #4a4a4a;
-  --graph-node: #b3b3b3;
-  --graph-node-unresolved: #5e5e5e;
-  --graph-node-tag: #7f6df2;
-  --graph-line: #4a4a4a;
-  --graph-text: #dcddde;
-  --shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --background-page: radial-gradient(75% 75% at 28% -10%, oklch(54% 0.22 300), transparent 72%), radial-gradient(60% 65% at 100% 0%, oklch(55% 0.2 350 / 0.85), transparent 70%), oklch(23% 0.075 300);
+  --background-panel: oklch(32% 0.1 300 / 0.74);
+  --background-rail: oklch(97% 0.01 300);
+  --rail-text: oklch(42% 0.06 300);
+  --rail-hover: oklch(90% 0.035 300);
+  --rail-active: linear-gradient(135deg, oklch(64% 0.21 350), oklch(52% 0.22 300));
+  --rail-active-text: #ffffff;
+  --background-current: oklch(97% 0.01 300);
+  --text-current: oklch(24% 0.06 300);
+  --background-primary: oklch(20% 0.05 300);
+  --background-primary-alt: oklch(23% 0.055 300);
+  --background-secondary: oklch(28% 0.08 300);
+  --background-secondary-alt: oklch(33% 0.09 300);
+  --background-modifier-border: oklch(88% 0.1 300 / 0.2);
+  --background-modifier-hover: oklch(90% 0.1 300 / 0.1);
+  --background-modifier-active: oklch(90% 0.1 300 / 0.2);
+  --background-modifier-form-field: oklch(17% 0.045 300 / 0.75);
+  --background-modifier-error: oklch(32% 0.1 20);
+  --text-normal: oklch(97% 0.01 300);
+  --text-muted: oklch(87% 0.04 300);
+  --text-faint: oklch(77% 0.05 300);
+  --text-on-accent: oklch(22% 0.06 350);
+  --text-error: oklch(78% 0.14 20);
+  --text-highlight-bg: oklch(82% 0.15 85 / 0.38);
+  --text-selection: oklch(65% 0.2 350 / 0.45);
+  --interactive-accent: oklch(80% 0.14 350);
+  --interactive-accent-hover: oklch(86% 0.11 350);
+  --link-color: oklch(85% 0.12 350);
+  --link-unresolved: oklch(80% 0.09 350);
+  --tag-color: oklch(90% 0.13 85);
+  --tag-bg: oklch(85% 0.14 85 / 0.18);
+  --code-bg: oklch(31% 0.07 300);
+  --scrollbar-thumb: oklch(60% 0.09 300 / 0.6);
+  --graph-node: oklch(85% 0.09 300);
+  --graph-node-unresolved: oklch(58% 0.07 300);
+  --graph-node-tag: oklch(87% 0.14 85);
+  --graph-line: oklch(52% 0.09 300);
+  --graph-text: oklch(95% 0.01 300);
+  --shadow: 0 12px 40px oklch(10% 0.05 300 / 0.6);
   color-scheme: dark;
 }
 
 .theme-light {
+  --background-page: radial-gradient(75% 75% at 25% -10%, oklch(82% 0.15 290), transparent 72%), radial-gradient(60% 70% at 100% 0%, oklch(87% 0.13 350), transparent 70%), oklch(95% 0.035 290);
+  --background-panel: oklch(100% 0 0 / 0.64);
+  --background-rail: linear-gradient(180deg, oklch(55% 0.23 290), oklch(54% 0.21 350));
+  --rail-text: #ffffff;
+  --rail-hover: oklch(100% 0 0 / 0.2);
+  --rail-active: #ffffff;
+  --rail-active-text: oklch(50% 0.22 290);
+  --background-current: oklch(54% 0.22 290);
+  --text-current: #ffffff;
   --background-primary: #ffffff;
-  --background-primary-alt: #f7f7f7;
-  --background-secondary: #f2f3f5;
-  --background-secondary-alt: #e8e9ec;
-  --background-modifier-border: #ddd;
-  --background-modifier-hover: rgba(0, 0, 0, 0.05);
-  --background-modifier-active: rgba(0, 0, 0, 0.09);
+  --background-primary-alt: oklch(97.5% 0.012 290);
+  --background-secondary: oklch(97.5% 0.014 290);
+  --background-secondary-alt: oklch(94% 0.03 290);
+  --background-modifier-border: oklch(55% 0.12 290 / 0.2);
+  --background-modifier-hover: oklch(60% 0.15 290 / 0.08);
+  --background-modifier-active: oklch(60% 0.17 290 / 0.16);
   --background-modifier-form-field: #ffffff;
-  --background-modifier-error: #fde8e8;
-  --text-normal: #222222;
-  --text-muted: #6b6b6b;
-  --text-faint: #a0a0a0;
+  --background-modifier-error: oklch(93% 0.04 20);
+  --text-normal: oklch(26% 0.05 290);
+  --text-muted: oklch(43% 0.06 290);
+  --text-faint: oklch(50% 0.06 290);
   --text-on-accent: #ffffff;
-  --text-error: #d32f2f;
-  --text-highlight-bg: rgba(255, 208, 0, 0.45);
-  --text-selection: rgba(124, 58, 237, 0.2);
-  --interactive-accent: #7852ee;
-  --interactive-accent-hover: #6a42e0;
-  --link-color: #5b3fd6;
-  --link-unresolved: #8a6ff0;
-  --tag-color: #5b3fd6;
-  --tag-bg: rgba(120, 82, 238, 0.12);
-  --code-bg: #f0f0f2;
-  --scrollbar-thumb: #c4c4c4;
-  --graph-node: #5b5b5b;
-  --graph-node-unresolved: #c0c0c0;
-  --graph-node-tag: #7852ee;
-  --graph-line: #cfcfcf;
-  --graph-text: #222222;
-  --shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  --text-error: oklch(50% 0.2 25);
+  --text-highlight-bg: oklch(89% 0.15 95 / 0.75);
+  --text-selection: oklch(75% 0.14 290 / 0.45);
+  --interactive-accent: oklch(54% 0.22 290);
+  --interactive-accent-hover: oklch(48% 0.22 290);
+  --link-color: oklch(50% 0.22 290);
+  --link-unresolved: oklch(54% 0.14 290);
+  --tag-color: oklch(43% 0.12 150);
+  --tag-bg: oklch(88% 0.1 150 / 0.55);
+  --code-bg: oklch(95% 0.022 290);
+  --scrollbar-thumb: oklch(62% 0.1 290 / 0.5);
+  --graph-node: oklch(56% 0.18 290);
+  --graph-node-unresolved: oklch(75% 0.05 290);
+  --graph-node-tag: oklch(58% 0.19 350);
+  --graph-line: oklch(80% 0.05 290);
+  --graph-text: oklch(28% 0.05 290);
+  --shadow: 0 12px 40px oklch(40% 0.12 290 / 0.22);
   color-scheme: light;
 }
 
@@ -100,7 +120,7 @@ body {
   font-family: var(--font-interface);
   font-size: var(--font-ui-small);
   color: var(--text-normal);
-  background: var(--background-primary);
+  background: var(--background-page);
   overflow: hidden;
 }
 
@@ -130,6 +150,20 @@ textarea {
   background: var(--text-selection);
 }
 
+:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
+
 /* Generic UI atoms */
 .clickable-icon {
   display: inline-flex;
@@ -152,6 +186,10 @@ textarea {
 .clickable-icon.is-active {
   color: var(--interactive-accent);
 }
+.clickable-icon:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .clickable-icon svg {
   width: 18px;
   height: 18px;
@@ -163,9 +201,9 @@ textarea {
 }
 
 .mod-cta {
-  padding: 6px 12px;
+  padding: 6px 14px;
   border: none;
-  border-radius: var(--radius-s);
+  border-radius: 99px;
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   cursor: pointer;
@@ -348,4 +386,19 @@ textarea {
   border-top: 1px solid var(--background-modifier-border);
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
+}
+
+@media (max-width: 720px) {
+  /* Smaller text makes iOS zoom the page when the field gets the focus. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .modal-backdrop {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .modal-item {
+    min-height: 44px;
+  }
 }

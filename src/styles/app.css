@@ -3,6 +3,7 @@
   grid-template-columns: var(--ribbon-width) auto 1fr auto;
   grid-template-rows: 1fr var(--status-height);
   height: 100%;
+  padding: 12px 12px 0;
   font-size: var(--font-ui-small);
 }
 
@@ -11,10 +12,33 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 0;
-  background: var(--background-secondary);
-  border-right: 1px solid var(--background-modifier-border);
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px 0;
+  border-radius: 22px 0 0 22px;
+  background: var(--background-rail);
+}
+.ribbon:has(+ .sidebar.is-collapsed) {
+  margin-right: 12px;
+  border-radius: 22px;
+}
+.ribbon .clickable-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--rail-text);
+}
+.ribbon .clickable-icon:hover {
+  background: var(--rail-hover);
+  color: var(--rail-text);
+}
+.ribbon .clickable-icon.is-active {
+  background: var(--rail-active);
+  color: var(--rail-active-text);
+}
+.ribbon .clickable-icon:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
 }
 .ribbon .spacer {
   flex: 1;
@@ -26,30 +50,36 @@
   width: var(--sidebar-width);
   min-width: 180px;
   max-width: 50vw;
-  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-panel);
   overflow: hidden;
 }
 .sidebar.is-collapsed {
   display: none;
 }
 .sidebar.left {
-  border-right: 1px solid var(--background-modifier-border);
+  grid-row: 1 / span 2;
+  margin: 0 12px 12px 0;
+  border-left: none;
+  border-radius: 0 22px 22px 0;
 }
 .sidebar.right {
-  border-left: 1px solid var(--background-modifier-border);
+  margin-left: 12px;
+  border-radius: 20px;
 }
 .sidebar-tabs {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--background-modifier-border);
+  padding: 10px;
 }
 .sidebar-tab {
-  flex: 1;
-  padding: 4px 8px;
+  flex: 1 1 auto;
+  padding: 6px 10px;
   border: none;
-  border-radius: var(--radius-s);
+  border-radius: 99px;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -79,17 +109,17 @@
 .workspace {
   display: flex;
   flex-direction: column;
+  grid-column: 3;
   min-width: 0;
   min-height: 0;
-  background: var(--background-primary);
 }
 
 .tab-bar {
   display: flex;
-  align-items: stretch;
-  height: 36px;
-  background: var(--background-secondary);
-  border-bottom: 1px solid var(--background-modifier-border);
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -100,10 +130,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: none;
   max-width: 220px;
-  padding: 0 8px 0 12px;
-  border-right: 1px solid var(--background-modifier-border);
-  color: var(--text-muted);
+  height: 32px;
+  padding: 0 7px 0 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 99px;
+  color: var(--text-normal);
+  transition: background var(--transition);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -112,8 +146,10 @@
   background: var(--background-modifier-hover);
 }
 .tab.is-active {
-  background: var(--background-primary);
-  color: var(--text-normal);
+  border-color: transparent;
+  background: var(--background-current);
+  color: var(--text-current);
+  font-weight: 600;
 }
 .tab-title {
   overflow: hidden;
@@ -124,15 +160,14 @@
   height: 18px;
   padding: 0;
   border: none;
-  border-radius: 3px;
+  border-radius: 50%;
   background: transparent;
-  color: var(--text-faint);
+  color: inherit;
   cursor: pointer;
   line-height: 1;
 }
 .tab-close:hover {
-  background: var(--background-modifier-hover);
-  color: var(--text-normal);
+  background: oklch(60% 0.05 300 / 0.35);
 }
 .tab-bar .tab-new {
   margin: auto 4px;
@@ -142,13 +177,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: none;
   height: var(--header-height);
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid var(--background-modifier-border);
+  padding: 0 4px;
+}
+.view-header .clickable-icon {
+  color: var(--text-normal);
+}
+.narrow-only {
+  display: none;
 }
 .view-header-title {
   font-size: var(--font-ui-small);
-  color: var(--text-muted);
+  color: var(--text-normal);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -166,47 +207,22 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 20px;
+  background: var(--background-primary);
 }
 .view-content > * {
   flex: 1;
   min-height: 0;
 }
 
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 100%;
-  color: var(--text-faint);
-}
-.empty-state .empty-title {
-  font-size: 18px;
-  color: var(--text-muted);
-}
-.empty-state button {
-  padding: 4px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.empty-state button:hover {
-  background: var(--background-modifier-hover);
-  color: var(--text-normal);
-}
-
 .status-bar {
-  grid-column: 2 / span 3;
+  grid-column: 3 / span 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 16px;
   padding: 0 12px;
-  background: var(--background-secondary);
-  border-top: 1px solid var(--background-modifier-border);
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
 }
@@ -217,4 +233,94 @@
   justify-content: center;
   height: 100%;
   color: var(--text-muted);
+}
+
+.drawer-backdrop {
+  display: none;
+}
+
+/* Phone: the ribbon is a bar at the bottom and the sidebars slide over the note. Same width as state/narrow.ts. */
+@media (max-width: 720px) {
+  .app {
+    --bar-space: calc(72px + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
+    padding: calc(8px + env(safe-area-inset-top)) 10px var(--bar-space);
+  }
+  .workspace {
+    grid-column: 1;
+  }
+  .status-bar,
+  .ribbon .spacer {
+    display: none;
+  }
+  .narrow-only {
+    display: inline-flex;
+  }
+  .ribbon,
+  .ribbon:has(+ .sidebar.is-collapsed) {
+    position: fixed;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 10px;
+    z-index: 40;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 0;
+    height: 54px;
+    margin: 0;
+    padding: 0 6px;
+    border-radius: 99px;
+  }
+  .ribbon .clickable-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .view-header .clickable-icon,
+  .tab-new {
+    width: 40px;
+    height: 40px;
+  }
+  .sidebar.left,
+  .sidebar.right {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    bottom: var(--bar-space);
+    z-index: 31;
+    width: min(340px, calc(100vw - 48px));
+    max-width: none;
+    margin: 0;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 22px;
+    background: var(--background-secondary);
+    box-shadow: var(--shadow);
+    animation: drawer-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sidebar.left {
+    left: 10px;
+    --drawer-from: -24px;
+  }
+  .sidebar.right {
+    right: 10px;
+    --drawer-from: 24px;
+  }
+  .sidebar-tab {
+    min-height: 40px;
+  }
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    padding: 0;
+    border: none;
+    background: oklch(15% 0.05 300 / 0.55);
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--drawer-from));
+  }
 }

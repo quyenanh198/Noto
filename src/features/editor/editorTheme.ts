@@ -2,11 +2,13 @@ import { HighlightStyle } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
 
-/** Markdown token styling. Sizes follow Obsidian's default heading scale; colors come from theme tokens. */
+const display = { fontFamily: 'var(--font-display)', fontStretch: '75%', fontWeight: '500' };
+
+/** Markdown token styling. Headings match reading.css; colors come from theme tokens. */
 export const markdownHighlightStyle = HighlightStyle.define([
-  { tag: t.heading1, fontSize: '1.8em', fontWeight: '700' },
-  { tag: t.heading2, fontSize: '1.6em', fontWeight: '700' },
-  { tag: t.heading3, fontSize: '1.37em', fontWeight: '700' },
+  { tag: t.heading1, ...display, fontSize: '2.1em' },
+  { tag: t.heading2, ...display, fontSize: '1.7em' },
+  { tag: t.heading3, ...display, fontSize: '1.4em' },
   { tag: t.heading4, fontSize: '1.25em', fontWeight: '700' },
   { tag: t.heading5, fontSize: '1.12em', fontWeight: '700' },
   { tag: t.heading6, fontSize: '1em', fontWeight: '700' },

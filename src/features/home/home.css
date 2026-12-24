@@ -1,0 +1,120 @@
+.home-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+}
+.home-content {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+}
+.home-date {
+  margin: 0 0 6px;
+  color: var(--tag-color);
+  font-weight: 600;
+}
+.home-greeting {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-stretch: 75%;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.home-summary {
+  margin: 8px 0 24px;
+  color: var(--text-muted);
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.home-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px 0 14px;
+  border-radius: 99px;
+  font-weight: 600;
+}
+.home-action {
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.home-action:hover {
+  background: var(--background-modifier-active);
+}
+.home-heading {
+  margin: 40px 0 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.home-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.home-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 128px;
+  padding: 16px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-modifier-hover);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+.home-note:hover {
+  border-color: var(--interactive-accent);
+  background: var(--background-modifier-active);
+}
+.home-note-title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-note-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.home-note-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.home-note-meta span:last-child {
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .home-content {
+    padding: 28px 18px 40px;
+  }
+  .home-greeting {
+    font-size: 40px;
+  }
+  .home-note {
+    min-height: 0;
+  }
+}

@@ -78,13 +78,13 @@ test.describe('navigation history', () => {
     await page.keyboard.press(`${mod}+p`);
     await page.getByTestId('command-palette-input').fill('Delete current file');
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('empty-state')).toBeVisible();
+    await expect(page.getByTestId('home-view')).toBeVisible();
     await page.keyboard.press('Alt+ArrowLeft');
     await expect(page.getByTestId('view-title')).toHaveText('Welcome.md');
     await page.keyboard.press('Alt+ArrowRight');
     await expect(page.getByTestId('view-title')).toHaveText('Welcome.md');
     await expect(page.getByTestId('tab-bar').locator('.tab')).toHaveCount(1);
-    await expect(page.getByTestId('empty-state')).toBeHidden();
+    await expect(page.getByTestId('home-view')).toBeHidden();
   });
 });
 

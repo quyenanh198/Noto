@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { isWithin } from '../core/vault/path';
+import { isNarrow } from './narrow';
 
 export type ViewMode = 'source' | 'preview';
 export type LeftTab = 'files' | 'search' | 'tags';
@@ -52,6 +53,9 @@ export interface WorkspaceState {
   closeAllTabs: () => void;
   closeOtherTabs: (path: string) => void;
   setActiveTab: (path: string) => void;
+  /** Show the home page; the open tabs stay. */
+  goHome: () => void;
+  closeSidebars: () => void;
   /** Called by the vault layer when a file is renamed so tabs follow it. */
   fileRenamed: (oldPath: string, newPath: string) => void;
   /** Called by the vault layer when a folder is renamed or moved so the tabs inside it follow. */
@@ -85,6 +89,11 @@ export interface WorkspaceState {
 }
 
 const MAX_HISTORY = 100;
+
+/** On a phone the sidebars cover the note, so going somewhere closes them and only one is open at a time. */
+const closeDrawers = () => (isNarrow() ? { leftSidebarOpen: false, rightSidebarOpen: false } : {});
+const showLeft = () => ({ ...closeDrawers(), leftSidebarOpen: true });
+const showRight = () => ({ ...closeDrawers(), rightSidebarOpen: true });
 
 export const useWorkspace = create<WorkspaceState>()(
   persist(
@@ -126,7 +135,7 @@ export const useWorkspace = create<WorkspaceState>()(
             historyIndex = history.length - 1;
           }
           const nav = options.heading !== undefined || options.line !== undefined ? { path, heading: options.heading, line: options.line } : null;
-          return { activeFile: path, openTabs: tabs, graphOpen: false, history, historyIndex, pendingNavigation: nav };
+          return { activeFile: path, openTabs: tabs, graphOpen: false, history, historyIndex, pendingNavigation: nav, ...closeDrawers() };
         }),
 
       closeTab: (path) =>
@@ -144,6 +153,9 @@ export const useWorkspace = create<WorkspaceState>()(
       closeOtherTabs: (path) => set({ openTabs: [path], activeFile: path }),
 
       setActiveTab: (path) => set((s) => (s.openTabs.includes(path) ? { activeFile: path, graphOpen: false } : {})),
+
+      goHome: () => set({ activeFile: null, graphOpen: false, ...closeDrawers() }),
+      closeSidebars: () => set({ leftSidebarOpen: false, rightSidebarOpen: false }),
 
       fileRenamed: (oldPath, newPath) =>
         set((s) => {
@@ -210,16 +222,16 @@ export const useWorkspace = create<WorkspaceState>()(
       },
 
       setDefaultViewMode: (mode) => set({ defaultViewMode: mode }),
-      toggleLeftSidebar: () => set((s) => ({ leftSidebarOpen: !s.leftSidebarOpen })),
-      toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-      setLeftTab: (tab) => set({ leftTab: tab, leftSidebarOpen: true }),
-      setRightTab: (tab) => set({ rightTab: tab, rightSidebarOpen: true }),
-      setGraphOpen: (open) => set({ graphOpen: open }),
+      toggleLeftSidebar: () => set((s) => (s.leftSidebarOpen ? { leftSidebarOpen: false } : showLeft())),
+      toggleRightSidebar: () => set((s) => (s.rightSidebarOpen ? { rightSidebarOpen: false } : showRight())),
+      setLeftTab: (tab) => set({ leftTab: tab, ...showLeft() }),
+      setRightTab: (tab) => set({ rightTab: tab, ...showRight() }),
+      setGraphOpen: (open) => set({ graphOpen: open, ...closeDrawers() }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       setModal: (modal) => set({ modal }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
-      focusSearch: () => set((s) => ({ leftTab: 'search', leftSidebarOpen: true, searchFocusRequest: s.searchFocusRequest + 1 })),
+      focusSearch: () => set((s) => ({ leftTab: 'search', ...showLeft(), searchFocusRequest: s.searchFocusRequest + 1 })),
       searchTag: (tag) => {
         set({ searchQuery: `tag:#${tag.replace(/^#/, '')}` });
         get().focusSearch();
