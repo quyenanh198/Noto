@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b",
+    "build:cloud": "tsc -p cloud/tsconfig.json && vite build && cp cloud/_headers dist/_headers",
+    "deploy:cloud": "npm run build:cloud && npx wrangler@4 deploy -c cloud/wrangler.jsonc",
+    "typecheck": "tsc -b && tsc -p cloud/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test"
@@ -32,6 +34,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@playwright/test": "1.56.0",
     "@types/d3-force": "^3.0.10",
     "@types/markdown-it": "^14.1.2",

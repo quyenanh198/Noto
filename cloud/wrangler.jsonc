@@ -1,0 +1,23 @@
+// Noto on Cloudflare. Deploy: npm run deploy:cloud
+{
+  "name": "noto",
+  "main": "worker.ts",
+  "compatibility_date": "2026-08-01",
+  // Reachable only through the hostname Cloudflare Access protects.
+  "workers_dev": false,
+  "preview_urls": false,
+  // A route, not a custom domain: the hostname keeps its DNS record to the Mac, so removing the route undoes the move.
+  "routes": [{ "pattern": "noto.lazybutts.com/*", "zone_name": "lazybutts.com" }],
+  "assets": {
+    "directory": "../dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "NotoVault" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NotoVault"] }],
+  // The Access application "macmini-apps". Identifiers, not secrets; empty values keep every request out.
+  "vars": {
+    "ACCESS_ISSUER": "https://steep-sunset-a88a.cloudflareaccess.com",
+    "ACCESS_AUD": "cb2bc960f5429c37f6649b148bf3df403e51652a61d02eaabc4fc1e144fe1875"
+  }
+}

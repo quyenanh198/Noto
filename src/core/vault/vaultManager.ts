@@ -36,7 +36,7 @@ export interface VaultHost {
 }
 
 export const BROWSER_VAULT_LABEL = 'Browser storage';
-export const SERVER_VAULT_LABEL = 'Mac mini (server)';
+export const SERVER_VAULT_LABEL = 'Server';
 
 const SETTINGS_DB = 'noto-settings';
 const KV_STORE = 'kv';
