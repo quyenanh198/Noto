@@ -10,7 +10,15 @@ export interface Env extends AccessEnv {
 }
 
 const MAX_BODY = 16 * 1024 * 1024;
-const RAW_TYPES: Record<string, string> = { svg: 'image/svg+xml', json: 'application/json; charset=utf-8' };
+const RAW_TYPES: Record<string, string> = {
+  svg: 'image/svg+xml',
+  json: 'application/json; charset=utf-8',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+};
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -26,16 +34,27 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   throw new VaultError(400, 'invalid_json');
 }
 
-function raw(vault: Vault, encoded: string): Response {
-  let path: string;
+function decodeRawPath(encoded: string): string {
   try {
-    path = decodeURIComponent(encoded);
-  } catch {
+    return safePath(decodeURIComponent(encoded));
+  } catch (e) {
+    if (e instanceof VaultError) throw e;
     throw new VaultError(400, 'invalid_path');
   }
-  const content = vault.read(safePath(path));
+}
+
+function raw(vault: Vault, encoded: string): Response {
+  const path = decodeRawPath(encoded);
+  const ext = path.split('.').pop()!.toLowerCase();
+  const attachment = vault.readRaw(path);
+  if (attachment) {
+    const headers: Record<string, string> = { 'Content-Type': attachment.contentType, 'Cache-Control': 'private, max-age=3600' };
+    if (ext === 'svg') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    return new Response(new Uint8Array(attachment.data), { headers });
+  }
+  const content = vault.read(path);
   if (content === null) throw new VaultError(404, 'not_found');
-  const type = RAW_TYPES[path.split('.').pop()!.toLowerCase()] ?? 'text/plain; charset=utf-8';
+  const type = RAW_TYPES[ext] ?? 'text/plain; charset=utf-8';
   // Opened directly, an SVG is a document of this origin: the sandbox keeps any script in it from running.
   return new Response(content, {
     headers: { 'Content-Type': type, 'Cache-Control': 'private, no-cache', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" },
@@ -53,7 +72,7 @@ export class NotoVault implements DurableObject {
     try {
       return await this.route(request);
     } catch (e) {
-      if (e instanceof VaultError) return json({ error: e.code }, e.status);
+      if (e instanceof VaultError) return json({ error: e.code, ...e.extra }, e.status);
       console.error(e);
       return json({ error: 'server_error' }, 500);
     }
@@ -63,19 +82,40 @@ export class NotoVault implements DurableObject {
     const { vault } = this;
     const url = new URL(request.url);
     const query = () => safePath(url.searchParams.get('path'));
-    const save = (change: () => void) => {
-      this.state.storage.transactionSync(change);
-      return json({ ok: true });
+    const save = <T = void>(change: () => T, extra?: (res: T) => Record<string, unknown>) => {
+      let result!: T;
+      this.state.storage.transactionSync(() => {
+        result = change();
+      });
+      return json({ ok: true, ...(extra ? extra(result) : {}) });
     };
     if (request.method === 'GET' && url.pathname.startsWith('/api/vault/raw/')) return raw(vault, url.pathname.slice('/api/vault/raw/'.length));
+    if (request.method === 'POST' && url.pathname.startsWith('/api/vault/raw/')) {
+      const path = decodeRawPath(url.pathname.slice('/api/vault/raw/'.length));
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      const ext = path.split('.').pop()!.toLowerCase();
+      const contentType = request.headers.get('Content-Type')?.split(';')[0]?.trim() || RAW_TYPES[ext] || 'application/octet-stream';
+      return save(
+        () => vault.writeRaw(path, bytes, contentType),
+        (mtime) => ({ mtime }),
+      );
+    }
 
     switch (`${request.method} ${url.pathname}`) {
       case 'GET /api/vault':
         return json(vault.load());
+      case 'GET /api/vault/changes': {
+        const since = Number(url.searchParams.get('since') ?? 0);
+        return json(vault.changes(Number.isFinite(since) ? since : 0));
+      }
       case 'POST /api/vault/file': {
         const body = await readBody(request);
         const path = safePath(body.path);
-        return save(() => vault.write(path, typeof body.content === 'string' ? body.content : '', body.create === true));
+        const expectedMtime = typeof body.expectedMtime === 'number' ? body.expectedMtime : undefined;
+        return save(
+          () => vault.write(path, typeof body.content === 'string' ? body.content : '', body.create === true, expectedMtime),
+          (mtime) => ({ mtime }),
+        );
       }
       case 'DELETE /api/vault/file': {
         const path = query();
