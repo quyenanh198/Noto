@@ -236,15 +236,34 @@ function Workspace() {
             <Icons.arrowRight />
           </button>
           {active && !ws.graphOpen && (
-            <button
-              className="clickable-icon"
-              title={app.commands.withHotkey(mode === 'source' ? 'Switch to reading view' : 'Switch to editing view', 'view:toggle-mode')}
-              aria-label={mode === 'source' ? 'Reading view' : 'Editing view'}
-              data-testid="toggle-view-mode"
-              onClick={ws.toggleViewMode}
-            >
-              {mode === 'source' ? <Icons.book /> : <Icons.edit />}
-            </button>
+            <>
+              <button
+                className={`clickable-icon ${ws.bookmarks.includes(active) ? 'is-active' : ''}`}
+                title={app.commands.withHotkey(ws.bookmarks.includes(active) ? 'Remove bookmark' : 'Bookmark note', 'bookmark:toggle')}
+                aria-label={ws.bookmarks.includes(active) ? 'Remove bookmark' : 'Bookmark note'}
+                onClick={() => ws.toggleBookmark(active)}
+              >
+                <Icons.star />
+              </button>
+              <button
+                className={`clickable-icon wide-only ${ws.splitView ? 'is-active' : ''}`}
+                title={app.commands.withHotkey('Toggle split view', 'view:toggle-split')}
+                aria-label="Toggle split view"
+                data-testid="toggle-split-view"
+                onClick={ws.toggleSplitView}
+              >
+                <Icons.columns />
+              </button>
+              <button
+                className="clickable-icon"
+                title={app.commands.withHotkey(mode === 'source' ? 'Switch to reading view' : 'Switch to editing view', 'view:toggle-mode')}
+                aria-label={mode === 'source' ? 'Reading view' : 'Editing view'}
+                data-testid="toggle-view-mode"
+                onClick={ws.toggleViewMode}
+              >
+                {mode === 'source' ? <Icons.book /> : <Icons.edit />}
+              </button>
+            </>
           )}
           <button className="clickable-icon narrow-only" title="More commands" aria-label="More commands" onClick={() => ws.setModal('commands')}>
             <Icons.more />
@@ -259,6 +278,15 @@ function Workspace() {
           <GraphView />
         ) : !active || !file ? (
           <HomeView />
+        ) : ws.splitView ? (
+          <div className="split-view" data-testid="split-view">
+            <div className="split-pane">
+              <MarkdownEditor key={active} path={active} />
+            </div>
+            <div className="split-pane">
+              <ReadingView key={active} path={active} />
+            </div>
+          </div>
         ) : mode === 'source' ? (
           <MarkdownEditor key={active} path={active} />
         ) : (

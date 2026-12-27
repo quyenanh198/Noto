@@ -143,4 +143,19 @@ describe('workspace store', () => {
     expect(s().consumeNavigation()).toEqual({ path: 'a.md', heading: 'H', line: undefined });
     expect(s().consumeNavigation()).toBeNull();
   });
+
+  it('manages bookmarks across toggle, rename, folder rename, and delete', () => {
+    const s = () => useWorkspace.getState();
+    useWorkspace.setState({ bookmarks: [], splitView: false });
+    s().toggleBookmark('Projects/a.md');
+    expect(s().bookmarks).toEqual(['Projects/a.md']);
+    s().fileRenamed('Projects/a.md', 'Projects/b.md');
+    expect(s().bookmarks).toEqual(['Projects/b.md']);
+    s().folderRenamed('Projects', 'Work');
+    expect(s().bookmarks).toEqual(['Work/b.md']);
+    s().fileDeleted('Work/b.md');
+    expect(s().bookmarks).toEqual([]);
+    s().toggleSplitView();
+    expect(s().splitView).toBe(true);
+  });
 });

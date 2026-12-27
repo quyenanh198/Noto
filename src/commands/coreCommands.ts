@@ -75,6 +75,23 @@ export function registerCoreCommands(): () => void {
       checkCallback: () => ws().activeFile !== null && !ws().graphOpen,
       callback: () => ws().toggleViewMode(),
     }),
+    app.commands.register({
+      id: 'view:toggle-split',
+      name: 'Toggle split view',
+      hotkey: 'Mod+Shift+E',
+      checkCallback: () => ws().activeFile !== null && !ws().graphOpen,
+      callback: () => ws().toggleSplitView(),
+    }),
+    app.commands.register({
+      id: 'bookmark:toggle',
+      name: 'Toggle bookmark',
+      hotkey: 'Mod+Shift+B',
+      checkCallback: () => ws().activeFile !== null && !ws().graphOpen,
+      callback: () => {
+        const active = ws().activeFile;
+        if (active) ws().toggleBookmark(active);
+      },
+    }),
     app.commands.register({ id: 'home:open', name: 'Go to home page', callback: () => ws().goHome() }),
     app.commands.register({ id: 'view:toggle-left-sidebar', name: 'Toggle left sidebar', callback: () => ws().toggleLeftSidebar() }),
     app.commands.register({ id: 'view:toggle-right-sidebar', name: 'Toggle right sidebar', callback: () => ws().toggleRightSidebar() }),
@@ -96,9 +113,14 @@ export function registerCoreCommands(): () => void {
       name: "Open today's daily note",
       hotkey: 'Mod+Shift+D',
       callback: async () => {
-        const path = `Daily/${todayStamp()}.md`;
+        const today = todayStamp();
+        const path = `Daily/${today}.md`;
+        const template = app.vault.findFile('Templates/Daily.md');
+        const initial = template
+          ? template.content.replace(/\{\{date\}\}/g, today).replace(/\{\{title\}\}/g, today)
+          : `# ${today}\n\n`;
         // The folder may be spelled differently (`daily/`): on macOS and Windows that is the same note on disk.
-        const file = app.vault.findFile(path) ?? (await app.vault.create(path, `# ${todayStamp()}\n\n`));
+        const file = app.vault.findFile(path) ?? (await app.vault.create(path, initial));
         ws().openFile(file.path);
       },
     }),

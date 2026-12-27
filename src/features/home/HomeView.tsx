@@ -59,7 +59,9 @@ export function HomeView() {
   useVaultRevision();
   useIndexRevision();
   const now = new Date();
+  const bookmarks = useWorkspace((s) => s.bookmarks);
   const notes = app.vault.getMarkdownFiles();
+  const pinned = bookmarks.map((p) => app.vault.getFile(p)).filter((f): f is VaultFile => f !== undefined);
   const recent = [...notes].sort((a, b) => b.mtime - a.mtime).slice(0, RECENT_LIMIT);
   const tags = app.index.getTags().length;
   const run = (command: string) => () => void app.commands.execute(command);
@@ -83,6 +85,18 @@ export function HomeView() {
             <Icons.search /> Find a note
           </button>
         </div>
+        {pinned.length > 0 && (
+          <section aria-labelledby="home-pinned">
+            <h2 id="home-pinned" className="home-heading">
+              Pinned
+            </h2>
+            <div className="home-notes">
+              {pinned.map((file) => (
+                <RecentNote key={file.path} file={file} />
+              ))}
+            </div>
+          </section>
+        )}
         {recent.length > 0 && (
           <section aria-labelledby="home-recent">
             <h2 id="home-recent" className="home-heading">
