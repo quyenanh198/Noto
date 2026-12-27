@@ -166,11 +166,39 @@
   text-decoration: line-through;
 }
 
+.mobile-toolbar {
+  display: none;
+}
+
 @media (max-width: 720px) {
   .markdown-editor .editor-sizer {
     padding: 20px 18px 40vh;
   }
   .markdown-editor .inline-title {
     font-size: 1em !important;
+  }
+  .mobile-toolbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    overflow-x: auto;
+    border-top: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+  }
+  .mobile-toolbar button {
+    flex: none;
+    min-width: 36px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    font-size: 13px;
+    cursor: pointer;
   }
 }
