@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { app, bootstrap } from './app';
 import { registerCoreCommands } from './commands/coreCommands';
 import { Icons } from './components/icons';
@@ -8,8 +8,9 @@ import { BacklinksPane } from './features/backlinks/BacklinksPane';
 import { MarkdownEditor } from './features/editor/MarkdownEditor';
 import { ReadingView } from './features/editor/ReadingView';
 import { FileExplorer } from './features/explorer/FileExplorer';
-import { GraphView } from './features/graph/GraphView';
 import { HomeView } from './features/home/HomeView';
+
+const GraphView = lazy(() => import('./features/graph/GraphView').then((m) => ({ default: m.GraphView })));
 import { OutlinePane } from './features/outline/OutlinePane';
 import { CommandPalette } from './features/palette/CommandPalette';
 import { QuickSwitcher } from './features/palette/QuickSwitcher';
@@ -208,7 +209,11 @@ function RightSidebar() {
         {!activeFile && <div className="pane-empty">No file is open.</div>}
         {activeFile && tab === 'backlinks' && <BacklinksPane path={activeFile} />}
         {activeFile && tab === 'outline' && <OutlinePane path={activeFile} />}
-        {activeFile && tab === 'graph' && <GraphView localTo={activeFile} />}
+        {activeFile && tab === 'graph' && (
+          <Suspense fallback={<div className="pane-empty">Loading graph…</div>}>
+            <GraphView localTo={activeFile} />
+          </Suspense>
+        )}
       </div>
     </aside>
   );
@@ -275,7 +280,9 @@ function Workspace() {
       </div>
       <div className="view-content" data-testid="view-content">
         {ws.graphOpen ? (
-          <GraphView />
+          <Suspense fallback={<div className="loading-screen">Loading graph…</div>}>
+            <GraphView />
+          </Suspense>
         ) : !active || !file ? (
           <HomeView />
         ) : ws.splitView ? (
