@@ -8,6 +8,7 @@ export type LeftTab = 'files' | 'search' | 'tags';
 export type RightTab = 'backlinks' | 'outline' | 'graph';
 export type Theme = 'dark' | 'light';
 export type Modal = null | 'commands' | 'switcher' | 'settings';
+export type SyncStatus = 'saved' | 'saving' | 'error' | 'offline';
 
 export interface NavigationTarget {
   path: string;
@@ -46,6 +47,14 @@ export interface WorkspaceState {
   vaultLabel: string;
   /** Set true once the vault has loaded. */
   ready: boolean;
+  /** Current save/sync state for the active editor & server vault. */
+  saveStatus: SyncStatus;
+  saveError: string | null;
+  retrySaveRequest: number;
+  /** Bookmarked note paths (persisted). */
+  bookmarks: string[];
+  /** Side-by-side editor + reading preview on wide screens. */
+  splitView: boolean;
 
   openFile: (path: string, options?: { heading?: string; line?: number; newTab?: boolean }) => void;
   closeTab: (path: string) => void;
@@ -86,6 +95,10 @@ export interface WorkspaceState {
   setStrictLineBreaks: (enabled: boolean) => void;
   setVaultLabel: (label: string) => void;
   setReady: (ready: boolean) => void;
+  setSaveStatus: (status: SyncStatus, error?: string | null) => void;
+  requestRetrySave: () => void;
+  toggleBookmark: (path: string) => void;
+  toggleSplitView: () => void;
 }
 
 const MAX_HISTORY = 100;
@@ -119,6 +132,11 @@ export const useWorkspace = create<WorkspaceState>()(
       strictLineBreaks: false,
       vaultLabel: 'Browser storage',
       ready: false,
+      saveStatus: 'saved',
+      saveError: null,
+      retrySaveRequest: 0,
+      bookmarks: [],
+      splitView: false,
 
       openFile: (path, options = {}) =>
         set((s) => {
@@ -168,6 +186,7 @@ export const useWorkspace = create<WorkspaceState>()(
             openTabs: s.openTabs.map((t) => (t === oldPath ? newPath : t)),
             activeFile: s.activeFile === oldPath ? newPath : s.activeFile,
             history: s.history.map((h) => (h === oldPath ? newPath : h)),
+            bookmarks: s.bookmarks.map((b) => (b === oldPath ? newPath : b)),
             viewModes,
           };
         }),
@@ -181,6 +200,7 @@ export const useWorkspace = create<WorkspaceState>()(
             openTabs: s.openTabs.map(move),
             activeFile: s.activeFile === null ? null : move(s.activeFile),
             history: s.history.map(move),
+            bookmarks: s.bookmarks.map(move),
             viewModes,
           };
         }),
@@ -201,7 +221,7 @@ export const useWorkspace = create<WorkspaceState>()(
             }
             history.push(h);
           });
-          return { viewModes, history, historyIndex: Math.min(historyIndex, history.length) };
+          return { viewModes, history, historyIndex: Math.min(historyIndex, history.length), bookmarks: s.bookmarks.filter((b) => b !== path) };
         });
       },
 
@@ -266,6 +286,13 @@ export const useWorkspace = create<WorkspaceState>()(
       setStrictLineBreaks: (strictLineBreaks) => set({ strictLineBreaks }),
       setVaultLabel: (vaultLabel) => set({ vaultLabel }),
       setReady: (ready) => set({ ready }),
+      setSaveStatus: (saveStatus, error = null) => set({ saveStatus, saveError: error ?? null }),
+      requestRetrySave: () => set((s) => ({ retrySaveRequest: s.retrySaveRequest + 1 })),
+      toggleBookmark: (path) =>
+        set((s) => ({
+          bookmarks: s.bookmarks.includes(path) ? s.bookmarks.filter((b) => b !== path) : [...s.bookmarks, path],
+        })),
+      toggleSplitView: () => set((s) => ({ splitView: !s.splitView })),
     }),
     {
       name: 'noto-workspace',
@@ -282,6 +309,8 @@ export const useWorkspace = create<WorkspaceState>()(
         fontSize: s.fontSize,
         readableLineLength: s.readableLineLength,
         strictLineBreaks: s.strictLineBreaks,
+        bookmarks: s.bookmarks,
+        splitView: s.splitView,
       }),
     },
   ),

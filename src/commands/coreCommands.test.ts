@@ -67,6 +67,27 @@ describe('core commands', () => {
     expect(useWorkspace.getState().activeFile).toBe(path);
   });
 
+  it('expands Templates/Daily.md when creating a new daily note', async () => {
+    const today = todayStamp();
+    await app.vault.switchAdapter(
+      new MemoryAdapter({
+        files: [{ path: 'Templates/Daily.md', content: '# {{title}}\nDate: {{date}}\n- [ ] ', mtime: 1 }],
+        folders: ['Templates'],
+      }),
+    );
+    expect(await app.commands.execute('daily-note:open')).toBe(true);
+    const created = app.vault.getFile(`Daily/${today}.md`);
+    expect(created?.content).toBe(`# ${today}\nDate: ${today}\n- [ ] `);
+  });
+
+  it('toggles bookmark and split view for the active note', async () => {
+    useWorkspace.setState({ activeFile: 'a.md', openTabs: ['a.md'], graphOpen: false, bookmarks: [], splitView: false });
+    expect(await app.commands.execute('bookmark:toggle')).toBe(true);
+    expect(useWorkspace.getState().bookmarks).toEqual(['a.md']);
+    expect(await app.commands.execute('view:toggle-split')).toBe(true);
+    expect(useWorkspace.getState().splitView).toBe(true);
+  });
+
   it('keeps new-note and close-tab off the chords browsers reserve', () => {
     expect(app.commands.get('file:new')?.hotkey).toBe('Mod+Alt+N');
     expect(app.commands.get('file:close')?.hotkey).toBe('Mod+Alt+W');

@@ -243,3 +243,12 @@ describe('countWords', () => {
     expect(countWords('')).toBe(0);
   });
 });
+
+describe('frontmatter aliases', () => {
+  it('extracts aliases from YAML frontmatter into NoteMetadata', () => {
+    const m = parseNote('JS.md', '---\naliases: [JavaScript, ECMAScript]\n---\nBody');
+    expect(m.aliases).toEqual(['JavaScript', 'ECMAScript']);
+    const single = parseNote('Home.md', '---\nalias: Start\n---\nBody');
+    expect(single.aliases).toEqual(['Start']);
+  });
+});

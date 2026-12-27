@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { app, bootstrap } from './app';
 import { registerCoreCommands } from './commands/coreCommands';
 import { Icons } from './components/icons';
 import { noteTitle } from './core/vault/path';
+import { ServerAdapter } from './core/vault/serverStorage';
 import { BacklinksPane } from './features/backlinks/BacklinksPane';
 import { MarkdownEditor } from './features/editor/MarkdownEditor';
 import { ReadingView } from './features/editor/ReadingView';
 import { FileExplorer } from './features/explorer/FileExplorer';
-import { GraphView } from './features/graph/GraphView';
 import { HomeView } from './features/home/HomeView';
+
+const GraphView = lazy(() => import('./features/graph/GraphView').then((m) => ({ default: m.GraphView })));
 import { OutlinePane } from './features/outline/OutlinePane';
 import { CommandPalette } from './features/palette/CommandPalette';
 import { QuickSwitcher } from './features/palette/QuickSwitcher';
@@ -59,6 +61,40 @@ export default function App() {
     };
     if (isNarrow()) apply(true);
     return onNarrowChange(apply);
+  }, []);
+
+  // Track network connectivity and poll remote server vault for cross-device changes.
+  useEffect(() => {
+    const onOffline = () => useWorkspace.getState().setSaveStatus('offline', 'No internet connection');
+    const onOnline = () => {
+      const ws = useWorkspace.getState();
+      if (ws.saveStatus === 'offline') ws.setSaveStatus('saved');
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    let lastSync = Date.now();
+    const syncRemote = async () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+      if (!(app.vault.adapter instanceof ServerAdapter)) return;
+      const ws = useWorkspace.getState();
+      if (ws.saveStatus === 'saving') return;
+      try {
+        const delta = await app.vault.adapter.pollChanges(lastSync);
+        lastSync = delta.now;
+        app.vault.applyRemoteDelta(delta, ws.saveStatus === 'error' ? ws.activeFile : null);
+      } catch {
+        // Silent background poll failure; active writes still report errors loudly.
+      }
+    };
+    const onFocus = () => void syncRemote();
+    const timer = window.setInterval(() => void syncRemote(), 30_000);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(timer);
+    };
   }, []);
 
   if (!ready) return <div className="loading-screen">Loading vault…</div>;
@@ -173,7 +209,11 @@ function RightSidebar() {
         {!activeFile && <div className="pane-empty">No file is open.</div>}
         {activeFile && tab === 'backlinks' && <BacklinksPane path={activeFile} />}
         {activeFile && tab === 'outline' && <OutlinePane path={activeFile} />}
-        {activeFile && tab === 'graph' && <GraphView localTo={activeFile} />}
+        {activeFile && tab === 'graph' && (
+          <Suspense fallback={<div className="pane-empty">Loading graph…</div>}>
+            <GraphView localTo={activeFile} />
+          </Suspense>
+        )}
       </div>
     </aside>
   );
@@ -201,15 +241,34 @@ function Workspace() {
             <Icons.arrowRight />
           </button>
           {active && !ws.graphOpen && (
-            <button
-              className="clickable-icon"
-              title={app.commands.withHotkey(mode === 'source' ? 'Switch to reading view' : 'Switch to editing view', 'view:toggle-mode')}
-              aria-label={mode === 'source' ? 'Reading view' : 'Editing view'}
-              data-testid="toggle-view-mode"
-              onClick={ws.toggleViewMode}
-            >
-              {mode === 'source' ? <Icons.book /> : <Icons.edit />}
-            </button>
+            <>
+              <button
+                className={`clickable-icon ${ws.bookmarks.includes(active) ? 'is-active' : ''}`}
+                title={app.commands.withHotkey(ws.bookmarks.includes(active) ? 'Remove bookmark' : 'Bookmark note', 'bookmark:toggle')}
+                aria-label={ws.bookmarks.includes(active) ? 'Remove bookmark' : 'Bookmark note'}
+                onClick={() => ws.toggleBookmark(active)}
+              >
+                <Icons.star />
+              </button>
+              <button
+                className={`clickable-icon wide-only ${ws.splitView ? 'is-active' : ''}`}
+                title={app.commands.withHotkey('Toggle split view', 'view:toggle-split')}
+                aria-label="Toggle split view"
+                data-testid="toggle-split-view"
+                onClick={ws.toggleSplitView}
+              >
+                <Icons.columns />
+              </button>
+              <button
+                className="clickable-icon"
+                title={app.commands.withHotkey(mode === 'source' ? 'Switch to reading view' : 'Switch to editing view', 'view:toggle-mode')}
+                aria-label={mode === 'source' ? 'Reading view' : 'Editing view'}
+                data-testid="toggle-view-mode"
+                onClick={ws.toggleViewMode}
+              >
+                {mode === 'source' ? <Icons.book /> : <Icons.edit />}
+              </button>
+            </>
           )}
           <button className="clickable-icon narrow-only" title="More commands" aria-label="More commands" onClick={() => ws.setModal('commands')}>
             <Icons.more />
@@ -221,9 +280,20 @@ function Workspace() {
       </div>
       <div className="view-content" data-testid="view-content">
         {ws.graphOpen ? (
-          <GraphView />
+          <Suspense fallback={<div className="loading-screen">Loading graph…</div>}>
+            <GraphView />
+          </Suspense>
         ) : !active || !file ? (
           <HomeView />
+        ) : ws.splitView ? (
+          <div className="split-view" data-testid="split-view">
+            <div className="split-pane">
+              <MarkdownEditor key={active} path={active} />
+            </div>
+            <div className="split-pane">
+              <ReadingView key={active} path={active} />
+            </div>
+          </div>
         ) : mode === 'source' ? (
           <MarkdownEditor key={active} path={active} />
         ) : (
@@ -276,11 +346,24 @@ function TabBar() {
 
 function StatusBar() {
   const active = useWorkspace((s) => s.activeFile);
+  const saveStatus = useWorkspace((s) => s.saveStatus);
+  const saveError = useWorkspace((s) => s.saveError);
+  const requestRetrySave = useWorkspace((s) => s.requestRetrySave);
   useIndexRevision();
   const meta = active ? app.index.getMetadata(active) : undefined;
   const backlinks = active ? app.index.getBacklinks(active).length : 0;
   return (
     <footer className="status-bar" data-testid="status-bar">
+      {saveStatus === 'saving' && <span className="status-pill is-saving">Saving…</span>}
+      {saveStatus === 'offline' && <span className="status-pill is-offline">Offline</span>}
+      {saveStatus === 'error' && (
+        <span className="status-pill is-error" title={saveError ?? 'Save failed'} role="status">
+          Save failed
+          <button type="button" className="status-retry" onClick={requestRetrySave}>
+            Retry
+          </button>
+        </span>
+      )}
       {meta && <span>{backlinks} backlinks</span>}
       {meta && <span>{meta.wordCount} words</span>}
     </footer>

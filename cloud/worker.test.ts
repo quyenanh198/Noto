@@ -142,4 +142,52 @@ describe('the vault', () => {
     expect(res.headers.get('Content-Security-Policy')).toContain('sandbox');
     expect((await call('GET', '/api/vault/raw/none.svg')).status).toBe(404);
   });
+
+  it('detects optimistic concurrency conflicts when expectedMtime does not match', async () => {
+    const first = await call('POST', '/api/vault/file', { path: 'sync.md', content: 'v1', create: true });
+    expect(first.status).toBe(200);
+    const firstBody = (await first.json()) as { ok: boolean; mtime: number };
+    expect(typeof firstBody.mtime).toBe('number');
+
+    const conflict = await call('POST', '/api/vault/file', { path: 'sync.md', content: 'v2-stale', expectedMtime: firstBody.mtime - 1000 });
+    expect(conflict.status).toBe(409);
+    const conflictBody = (await conflict.json()) as { error: string; serverMtime: number; serverContent: string };
+    expect(conflictBody.error).toBe('conflict');
+    expect(conflictBody.serverMtime).toBe(firstBody.mtime);
+    expect(conflictBody.serverContent).toBe('v1');
+
+    const okRes = await call('POST', '/api/vault/file', { path: 'sync.md', content: 'v2', expectedMtime: firstBody.mtime });
+    expect(okRes.status).toBe(200);
+    expect((await load()).files[0].content).toBe('v2');
+  });
+
+  it('returns delta changes since a timestamp', async () => {
+    await write('old.md', 'old');
+    const mid = Date.now() + 1;
+    await new Promise((r) => setTimeout(r, 5));
+    await write('new.md', 'new');
+    const res = await call('GET', `/api/vault/changes?since=${mid}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { files: { path: string }[]; allPaths: string[]; folders: string[]; now: number };
+    expect(body.files.map((f) => f.path)).toEqual(['new.md']);
+    expect(body.allPaths.sort()).toEqual(['new.md', 'old.md']);
+    expect(typeof body.now).toBe('number');
+  });
+
+  it('uploads and serves binary image attachments via /api/vault/raw/', async () => {
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const headers = new Headers({ 'Content-Type': 'image/png', 'Cf-Access-Jwt-Assertion': await token() });
+    const put = (await worker.fetch(
+      new Request(`${SITE}/api/vault/raw/.attachments/pic.png`, { method: 'POST', headers, body: pngBytes }) as never,
+      env,
+      {} as never,
+    )) as unknown as Response;
+    expect(put.status).toBe(200);
+    // Attachments must not pollute the markdown file list
+    expect((await paths()).files).toEqual([]);
+    const get = await call('GET', '/api/vault/raw/.attachments/pic.png');
+    expect(get.status).toBe(200);
+    expect(get.headers.get('Content-Type')).toBe('image/png');
+    expect(new Uint8Array(await get.arrayBuffer())).toEqual(pngBytes);
+  });
 });

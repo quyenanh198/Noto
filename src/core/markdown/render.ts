@@ -12,6 +12,8 @@ export interface RenderContext {
   resolveLink: (target: string) => string | undefined;
   /** Content of a note to embed with `![[note]]`. Embeds fall back to links when this is missing. */
   getEmbedContent?: (path: string) => string | undefined;
+  /** Resolve an image/asset embed target to an image URL (e.g. `/api/vault/raw/...` or data URL). */
+  resolveAsset?: (target: string) => string | undefined;
   /** Obsidian's "Strict line breaks": when true a single newline does not start a new line. Off by default. */
   strictLineBreaks?: boolean;
 }
@@ -201,6 +203,8 @@ function highlightPostProcess(state: StateInline): boolean {
 
 const LINE_TYPES = new Set(['heading_open', 'paragraph_open', 'list_item_open', 'blockquote_open', 'fence', 'code_block', 'hr', 'table_open']);
 
+const CALLOUT_HEADER = /^\[!([a-zA-Z0-9_-]+)\]([+-])?(?:[ \t]+([^\n]*))?/;
+
 function annotateBlocks(state: StateCore): void {
   const env = state.env as RenderEnv;
   const tokens = state.tokens;
@@ -215,6 +219,74 @@ function annotateBlocks(state: StateCore): void {
     }
     if (t.type === 'inline' && tokens[i - 1]?.type === 'paragraph_open' && tokens[i - 2]?.type === 'list_item_open') {
       markTask(state, tokens[i - 2], t, env);
+    }
+  }
+  transformCallouts(state);
+}
+
+/** Convert Obsidian-style `> [!type] Title` blockquotes into styled callout containers (and `<details>` when foldable). */
+function transformCallouts(state: StateCore): void {
+  const tokens = state.tokens;
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].type !== 'blockquote_open') continue;
+    const pOpen = tokens[i + 1];
+    const inline = tokens[i + 2];
+    if (pOpen?.type !== 'paragraph_open' || inline?.type !== 'inline') continue;
+    const firstChild = inline.children?.[0];
+    if (!firstChild || firstChild.type !== 'text') continue;
+    const m = CALLOUT_HEADER.exec(firstChild.content);
+    if (!m) continue;
+
+    // Find matching blockquote_close
+    let depth = 1;
+    let closeIdx = i + 1;
+    while (closeIdx < tokens.length && depth > 0) {
+      if (tokens[closeIdx].type === 'blockquote_open') depth++;
+      else if (tokens[closeIdx].type === 'blockquote_close') depth--;
+      if (depth > 0) closeIdx++;
+    }
+    if (closeIdx >= tokens.length) continue;
+
+    const kind = m[1].toLowerCase();
+    const fold = m[2]; // '+' | '-' | undefined
+    const title = (m[3]?.trim() || kind[0].toUpperCase() + kind.slice(1));
+    const foldable = fold === '+' || fold === '-';
+
+    // Strip the `[!type]...` prefix and following softbreak from the first paragraph
+    const rest = firstChild.content.slice(m[0].length);
+    const children = inline.children ?? [];
+    if (rest.length > 0) {
+      firstChild.content = rest;
+    } else {
+      children.shift();
+      if (children[0]?.type === 'softbreak') children.shift();
+    }
+    const emptyFirstPara = children.length === 0;
+
+    const open = tokens[i];
+    const close = tokens[closeIdx];
+    open.type = 'callout_open';
+    open.tag = foldable ? 'details' : 'div';
+    open.attrJoin('class', 'callout');
+    open.attrSet('data-callout', kind);
+    if (fold === '+') open.attrSet('open', '');
+
+    close.type = 'callout_close';
+    close.tag = foldable ? 'details' : 'div';
+
+    const titleToken = new state.Token('callout_title', foldable ? 'summary' : 'div', 0);
+    titleToken.meta = { title, foldable };
+    const contentOpen = new state.Token('callout_content_open', 'div', 1);
+    contentOpen.attrSet('class', 'callout-content');
+    const contentClose = new state.Token('callout_content_close', 'div', -1);
+
+    if (emptyFirstPara && tokens[i + 3]?.type === 'paragraph_close') {
+      // Remove empty first paragraph tokens (pOpen, inline, pClose)
+      tokens.splice(i + 1, 3, titleToken, contentOpen);
+      tokens.splice(closeIdx - 1, 0, contentClose);
+    } else {
+      tokens.splice(i + 1, 0, titleToken, contentOpen);
+      tokens.splice(closeIdx + 2, 0, contentClose);
     }
   }
 }
@@ -280,7 +352,15 @@ function renderInternalLink(link: LinkParts, env: RenderEnv): string {
  */
 function renderEmbed(link: LinkParts, env: RenderEnv, line: string | null): string {
   const inline = (html: string) => (line === null ? html : `<p data-line="${escapeHtml(line)}">${html}</p>`);
-  if (IMAGE_EXT.test(link.target)) return inline(`<span class="embed-missing">${escapeHtml(basename(link.target))}</span>`);
+  if (IMAGE_EXT.test(link.target)) {
+    const src = env.ctx.resolveAsset?.(link.target);
+    if (!src) return inline(`<span class="embed-missing">${escapeHtml(basename(link.target))}</span>`);
+    const widthMatch = link.alias ? /^\s*(\d{2,4})(?:x\d+)?\s*$/.exec(link.alias) : null;
+    const widthAttr = widthMatch ? ` width="${widthMatch[1]}"` : '';
+    const alt = widthMatch ? basename(link.target) : (link.alias || basename(link.target));
+    const lineAttr = line === null ? '' : ` data-line="${escapeHtml(line)}"`;
+    return `<img class="markdown-embed-image" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${widthAttr}${lineAttr} loading="lazy">`;
+  }
   const resolved = link.target === '' ? env.ctx.path : env.ctx.resolveLink(link.target);
   const expand = resolved !== undefined && env.depth < MAX_EMBED_DEPTH && env.budget.embeds > 0;
   const content = expand ? env.ctx.getEmbedContent?.(resolved) : undefined;
@@ -351,6 +431,21 @@ md.renderer.rules.table_open = (tokens, idx, options, _env, self) => {
   tokens[idx].attrJoin('class', 'table');
   return self.renderToken(tokens, idx, options);
 };
+md.renderer.rules.callout_title = (tokens, idx) => {
+  const { title, foldable } = tokens[idx].meta as { title: string; foldable: boolean };
+  const tag = foldable ? 'summary' : 'div';
+  return `<${tag} class="callout-title">${escapeHtml(title)}</${tag}>`;
+};
+const defaultFence = md.renderer.rules.fence;
+md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+  const token = tokens[idx];
+  const lang = token.info.trim().split(/\s+/)[0] ?? '';
+  const line = token.attrGet('data-line');
+  const lineAttr = line !== null ? ` data-line="${escapeHtml(line)}"` : '';
+  const inner = defaultFence ? defaultFence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
+  const langHtml = lang ? `<span class="code-block-lang">${escapeHtml(lang)}</span>` : '<span class="code-block-lang"></span>';
+  return `<div class="code-block-wrap"${lineAttr}><div class="code-block-header">${langHtml}<button type="button" class="code-copy-btn">Copy</button></div>${inner}</div>`;
+};
 
 // ----- front matter -----
 
@@ -383,7 +478,7 @@ function renderDocument(content: string, ctx: RenderContext, depth: number, line
   return props + md.render(content.slice(fm.bodyStart), env);
 }
 
-const PURIFY_OPTIONS = { ADD_ATTR: ['data-href', 'data-heading', 'data-tag', 'data-line', 'target'] };
+const PURIFY_OPTIONS = { ADD_ATTR: ['data-href', 'data-heading', 'data-tag', 'data-line', 'data-callout', 'target', 'open', 'loading'] };
 
 /** Render a note to sanitized HTML for the reading view. */
 export function renderMarkdown(content: string, ctx: RenderContext): string {

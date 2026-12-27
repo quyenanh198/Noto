@@ -115,4 +115,10 @@ describe('switcherRows create item', () => {
     const s = { ...src, notePaths: [...src.notePaths, 'Meeting #3.md'] };
     expect(kinds('Meeting #3', s)).toEqual(['note']);
   });
+
+  it('matches notes by frontmatter aliases', () => {
+    const s = { ...src, aliases: { 'Welcome.md': ['Start Here', 'Landing'] } };
+    const matched = switcherRows('Landing', s).map((r) => (r.item.kind === 'note' ? r.item.title : ''));
+    expect(matched).toContain('Welcome');
+  });
 });

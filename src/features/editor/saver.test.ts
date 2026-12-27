@@ -80,5 +80,35 @@ describe('Saver', () => {
       expect(error).toHaveBeenCalled();
       error.mockRestore();
     });
+
+    it('reports saving/saved/error statuses and retries a failed write', async () => {
+      const statuses: Array<[string, string | undefined]> = [];
+      let fail = true;
+      const writes: string[] = [];
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const saver = new Saver(
+        'initial',
+        (c) => {
+          writes.push(c);
+          return fail ? Promise.reject(new Error('offline')) : Promise.resolve();
+        },
+        SAVE_DELAY_MS,
+        undefined,
+        (status, msg) => statuses.push([status, msg]),
+      );
+      saver.schedule('draft');
+      saver.flush();
+      await settle();
+      expect(statuses).toEqual([
+        ['saving', undefined],
+        ['error', 'offline'],
+      ]);
+      fail = false;
+      saver.retry();
+      await settle();
+      expect(writes).toEqual(['draft', 'draft']);
+      expect(statuses[statuses.length - 1]).toEqual(['saved', undefined]);
+      error.mockRestore();
+    });
   });
 });

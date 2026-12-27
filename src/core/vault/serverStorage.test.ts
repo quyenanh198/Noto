@@ -76,6 +76,26 @@ describe('ServerAdapter', () => {
       { url: '/api/vault/folder/rename', body: { oldPath: 'x', newPath: 'y' } },
     ]);
   });
+
+  it('polls incremental changes since a timestamp and uploads raw attachments', async () => {
+    const urls: string[] = [];
+    mockFetch((url) => {
+      urls.push(url);
+      if (url.startsWith('/api/vault/changes')) {
+        return ok({ files: [{ path: 'a.md', content: 'new', mtime: 20 }], allPaths: ['a.md'], folders: [], now: 25 });
+      }
+      return ok({ ok: true, mtime: 30 });
+    });
+    const adapter = new ServerAdapter();
+    const delta = await adapter.pollChanges(10);
+    expect(urls[0]).toBe('/api/vault/changes?since=10');
+    expect(delta.files).toEqual([{ path: 'a.md', content: 'new', mtime: 20 }]);
+    expect(delta.now).toBe(25);
+
+    const rawUrl = await adapter.uploadRaw('.attachments/pic.png', new Uint8Array([1, 2, 3]), 'image/png');
+    expect(urls[1]).toBe('/api/vault/raw/.attachments%2Fpic.png');
+    expect(rawUrl).toBe('/api/vault/raw/.attachments%2Fpic.png');
+  });
 });
 
 describe('isServerVaultAvailable', () => {

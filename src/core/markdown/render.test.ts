@@ -357,3 +357,38 @@ describe('embed blocks', () => {
     expect(dom.querySelectorAll('p:empty')).toHaveLength(0);
   });
 });
+
+describe('callouts, code copy, and image embeds', () => {
+  it('renders Obsidian-style callouts and foldable callouts', () => {
+    const dom = render('> [!note] Remember\n> Keep it simple.\n\n> [!warning]- Caution\n> Hidden details.');
+    const note = dom.querySelector('.callout[data-callout="note"]');
+    expect(note).not.toBeNull();
+    expect(note?.querySelector('.callout-title')?.textContent?.trim()).toBe('Remember');
+    expect(note?.querySelector('.callout-content')?.textContent).toContain('Keep it simple.');
+
+    const details = dom.querySelector('details.callout[data-callout="warning"]');
+    expect(details).not.toBeNull();
+    expect(details?.hasAttribute('open')).toBe(false);
+    expect(details?.querySelector('summary.callout-title')?.textContent?.trim()).toBe('Caution');
+    expect(details?.querySelector('.callout-content')?.textContent).toContain('Hidden details.');
+  });
+
+  it('wraps fenced code blocks with a copy button and language label', () => {
+    const dom = render('```ts\nconst x = 1;\n```');
+    const wrap = dom.querySelector('.code-block-wrap');
+    expect(wrap).not.toBeNull();
+    expect(wrap?.querySelector('.code-block-lang')?.textContent).toBe('ts');
+    expect(wrap?.querySelector('button.code-copy-btn')).not.toBeNull();
+    expect(wrap?.querySelector('pre code')?.textContent).toContain('const x = 1;');
+  });
+
+  it('renders image embeds when resolveAsset returns a URL and supports width alias', () => {
+    const dom = render('![[.attachments/pic.png]]\n\n![[.attachments/pic.png|320]]', {
+      resolveAsset: (target) => `/api/vault/raw/${encodeURIComponent(target)}`,
+    });
+    const imgs = [...dom.querySelectorAll('img.markdown-embed-image')];
+    expect(imgs).toHaveLength(2);
+    expect(imgs[0].getAttribute('src')).toBe('/api/vault/raw/.attachments%2Fpic.png');
+    expect(imgs[1].getAttribute('width')).toBe('320');
+  });
+});

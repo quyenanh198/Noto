@@ -28,6 +28,8 @@ export interface SwitcherSource {
   unresolvedTargets: string[];
   /** Navigation history, oldest first. */
   history: string[];
+  /** Optional frontmatter aliases keyed by note path. */
+  aliases?: Record<string, string[]>;
 }
 
 /** Most recently opened paths first, de-duplicated, restricted to paths in `exists`. */
@@ -60,7 +62,12 @@ export function switcherRows(query: string, src: SwitcherSource): SwitcherRow[] 
   const normalized = normalizePath(name);
   const candidates: Candidate[] = [...notes, ...unresolved];
   // A root-level note's path is just its title plus ".md", so only folder paths add anything to match on.
-  const fields = (item: Candidate): string[] => (item.kind === 'note' && dirname(item.path) ? [item.title, item.path] : [item.title]);
+  const fields = (item: Candidate): string[] => {
+    if (item.kind !== 'note') return [item.title];
+    const base = dirname(item.path) ? [item.title, item.path] : [item.title];
+    const extra = src.aliases?.[item.path];
+    return extra?.length ? [...base, ...extra] : base;
+  };
   const rows: SwitcherRow[] = fuzzyFilter(normalized || name, candidates, fields).map((r) => ({
     item: r.item,
     indices: r.indices,

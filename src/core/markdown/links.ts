@@ -408,6 +408,17 @@ export function frontmatterTags(data: Record<string, unknown>): string[] {
   return out.map((t) => t.trim().replace(/^#/, '')).filter(Boolean);
 }
 
+/** Aliases declared in front matter (`aliases: [a, b]` or `alias: a`). */
+export function frontmatterAliases(data: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  for (const key of ['aliases', 'alias']) {
+    const v = data[key];
+    if (Array.isArray(v)) out.push(...v.map(String));
+    else if (typeof v === 'string') out.push(...v.split(','));
+  }
+  return [...new Set(out.map((a) => a.trim()).filter(Boolean))];
+}
+
 export function countWords(text: string): number {
   const m = text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu);
   return m ? m.length : 0;
@@ -431,6 +442,7 @@ export function parseNote(path: string, content: string): NoteMetadata {
     tags,
     headings: parseHeadings(content, regions),
     frontmatter: fm.data,
+    aliases: frontmatterAliases(fm.data),
     wordCount: countWords(body),
   };
 }

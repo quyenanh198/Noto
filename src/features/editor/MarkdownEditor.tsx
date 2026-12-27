@@ -8,10 +8,12 @@ import { errorMessage } from '../../core/util';
 import { dirname, extname, isWithin, joinPath, noteTitle, validateName } from '../../core/vault/path';
 import { type NavigationTarget, useWorkspace } from '../../state/store';
 import { clearDraft, hashText, vaultDraftId, writeDraft } from './draftJournal';
+import { saveImageAttachment } from './attachments';
 import { EDITOR_COMMANDS, registerEditorCommands } from './editorCommands';
 import { createEditorExtensions, mountExtensions } from './extensions';
 import { headingsMatch } from './headingLink';
 import { refreshPreview } from './livePreview';
+import { MobileToolbar } from './MobileToolbar';
 import { SAVE_DELAY_MS, Saver } from './saver';
 import { rememberEditor, rememberLine, takeEditor, takeLine } from './viewMemory';
 import './editor.css';
@@ -65,6 +67,7 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
       },
       SAVE_DELAY_MS,
       journal,
+      (status, message) => useWorkspace.getState().setSaveStatus(status, message),
     );
     saverRef.current = saver;
 
@@ -121,12 +124,14 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
     // Flush when the window loses focus and when the page is about to go away: `beforeunload` runs on reload and
     // navigation, `pagehide` on tab close, and a hidden document is the last thing a backgrounded mobile tab sees.
     const flush = () => saver.flush();
+    const retry = () => saver.retry();
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden') saver.flush();
     };
     window.addEventListener('blur', flush);
     window.addEventListener('beforeunload', flush);
     window.addEventListener('pagehide', flush);
+    window.addEventListener('online', retry);
     document.addEventListener('visibilitychange', flushWhenHidden);
     // Leaving the editor (for the explorer, the title, a sidebar) saves right away, so a rename or move that
     // follows never races the debounced save.
@@ -151,13 +156,49 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
     consumeNavigation();
     const unsubscribe = useWorkspace.subscribe((state, prev) => {
       if (state.pendingNavigation !== prev.pendingNavigation) consumeNavigation();
+      if (state.retrySaveRequest !== prev.retrySaveRequest) saver.retry();
     });
+
+    const insertImages = async (files: FileList | null) => {
+      if (!files) return;
+      const images = [...files].filter((f) => f.type.startsWith('image/'));
+      if (images.length === 0) return;
+      const snippets: string[] = [];
+      for (const img of images) {
+        try {
+          snippets.push(await saveImageAttachment(app.vault.adapter, img));
+        } catch (err) {
+          useWorkspace.getState().setSaveStatus('error', errorMessage(err));
+        }
+      }
+      if (snippets.length === 0 || viewRef.current !== view) return;
+      const { from, to } = view.state.selection.main;
+      const insert = snippets.join('\n');
+      view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } });
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const files = e.clipboardData?.files;
+      if (!files || ![...files].some((f) => f.type.startsWith('image/'))) return;
+      e.preventDefault();
+      void insertImages(files);
+    };
+    const onDrop = (e: DragEvent) => {
+      const files = e.dataTransfer?.files;
+      if (!files || ![...files].some((f) => f.type.startsWith('image/'))) return;
+      e.preventDefault();
+      void insertImages(files);
+    };
+    view.dom.addEventListener('paste', onPaste);
+    view.dom.addEventListener('drop', onDrop);
 
     return () => {
       saver.flush();
+      view.dom.removeEventListener('paste', onPaste);
+      view.dom.removeEventListener('drop', onDrop);
       window.removeEventListener('blur', flush);
       window.removeEventListener('beforeunload', flush);
       window.removeEventListener('pagehide', flush);
+      window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', flushWhenHidden);
       scroller?.removeEventListener('scroll', onScroll);
       scrollTargetRef.current = null;
@@ -271,6 +312,7 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
         )}
         <div className="editor-host" ref={hostRef} />
       </div>
+      <MobileToolbar getView={() => viewRef.current} />
     </div>
   );
 }

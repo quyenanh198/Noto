@@ -119,6 +119,17 @@ export const Icons = {
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   ),
+  star: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </svg>
+  ),
+  columns: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16" />
+    </svg>
+  ),
   more: (p: IconProps) => (
     <svg {...base} {...p}>
       <circle cx="5" cy="12" r="1.5" />
