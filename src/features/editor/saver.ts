@@ -1,5 +1,7 @@
 export const SAVE_DELAY_MS = 300;
 
+export type SaveStatus = 'saved' | 'saving' | 'error';
+
 /** Synchronous scratch copy of unsaved content, so an unload that cuts the real write short loses nothing. */
 export interface DraftJournal {
   /** Remember `content` before the debounced write happens. */
@@ -16,6 +18,7 @@ export interface DraftJournal {
 export class Saver {
   lastSaved: string;
   private pending: string | null = null;
+  private failedContent: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -23,6 +26,7 @@ export class Saver {
     private write: (content: string) => unknown,
     private delay = SAVE_DELAY_MS,
     private journal?: DraftJournal,
+    private onStatus?: (status: SaveStatus, message?: string) => void,
   ) {
     this.lastSaved = initial;
   }
@@ -30,6 +34,7 @@ export class Saver {
   /** Remember the latest content and (re)start the save timer. */
   schedule(content: string): void {
     this.pending = content;
+    this.failedContent = null;
     this.journal?.write(content);
     this.clearTimer();
     this.timer = setTimeout(() => this.flush(), this.delay);
@@ -38,26 +43,52 @@ export class Saver {
   /** Drop any unsaved content (used when an external change replaces the document). */
   cancel(): void {
     this.pending = null;
+    this.failedContent = null;
     this.clearTimer();
   }
 
+  /** Re-attempt the last failed save, if any. */
+  retry(): void {
+    if (this.failedContent === null) return;
+    this.pending = this.failedContent;
+    this.failedContent = null;
+    this.flush(true);
+  }
+
   /** Write pending content now, if it differs from what was last saved. */
-  flush(): void {
+  flush(force = false): void {
     this.clearTimer();
     const content = this.pending;
     this.pending = null;
     if (content === null) return;
-    if (content === this.lastSaved) {
+    if (!force && content === this.lastSaved) {
       this.journal?.clear(content);
       return;
     }
     this.lastSaved = content;
-    const done = this.write(content);
-    if (!this.journal) return;
-    // The journal outlives a failed write so the content can be recovered on the next start.
+    this.onStatus?.('saving', undefined);
+    let done: unknown;
+    try {
+      done = this.write(content);
+    } catch (err) {
+      this.failedContent = content;
+      const msg = err instanceof Error ? err.message : String(err);
+      this.onStatus?.('error', msg);
+      console.error(err);
+      return;
+    }
+    // Always track promise settlement so status updates and failures are surfaced.
     void Promise.resolve(done).then(
-      () => this.journal?.clear(content),
-      (err: unknown) => console.error(err),
+      () => {
+        this.journal?.clear(content);
+        if (this.pending === null && this.failedContent === null) this.onStatus?.('saved', undefined);
+      },
+      (err: unknown) => {
+        this.failedContent = content;
+        const msg = err instanceof Error ? err.message : String(err);
+        this.onStatus?.('error', msg);
+        console.error(err);
+      },
     );
   }
 

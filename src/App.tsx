@@ -3,6 +3,7 @@ import { app, bootstrap } from './app';
 import { registerCoreCommands } from './commands/coreCommands';
 import { Icons } from './components/icons';
 import { noteTitle } from './core/vault/path';
+import { ServerAdapter } from './core/vault/serverStorage';
 import { BacklinksPane } from './features/backlinks/BacklinksPane';
 import { MarkdownEditor } from './features/editor/MarkdownEditor';
 import { ReadingView } from './features/editor/ReadingView';
@@ -59,6 +60,40 @@ export default function App() {
     };
     if (isNarrow()) apply(true);
     return onNarrowChange(apply);
+  }, []);
+
+  // Track network connectivity and poll remote server vault for cross-device changes.
+  useEffect(() => {
+    const onOffline = () => useWorkspace.getState().setSaveStatus('offline', 'No internet connection');
+    const onOnline = () => {
+      const ws = useWorkspace.getState();
+      if (ws.saveStatus === 'offline') ws.setSaveStatus('saved');
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    let lastSync = Date.now();
+    const syncRemote = async () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+      if (!(app.vault.adapter instanceof ServerAdapter)) return;
+      const ws = useWorkspace.getState();
+      if (ws.saveStatus === 'saving') return;
+      try {
+        const delta = await app.vault.adapter.pollChanges(lastSync);
+        lastSync = delta.now;
+        app.vault.applyRemoteDelta(delta, ws.saveStatus === 'error' ? ws.activeFile : null);
+      } catch {
+        // Silent background poll failure; active writes still report errors loudly.
+      }
+    };
+    const onFocus = () => void syncRemote();
+    const timer = window.setInterval(() => void syncRemote(), 30_000);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(timer);
+    };
   }, []);
 
   if (!ready) return <div className="loading-screen">Loading vault…</div>;
@@ -276,11 +311,24 @@ function TabBar() {
 
 function StatusBar() {
   const active = useWorkspace((s) => s.activeFile);
+  const saveStatus = useWorkspace((s) => s.saveStatus);
+  const saveError = useWorkspace((s) => s.saveError);
+  const requestRetrySave = useWorkspace((s) => s.requestRetrySave);
   useIndexRevision();
   const meta = active ? app.index.getMetadata(active) : undefined;
   const backlinks = active ? app.index.getBacklinks(active).length : 0;
   return (
     <footer className="status-bar" data-testid="status-bar">
+      {saveStatus === 'saving' && <span className="status-pill is-saving">Saving…</span>}
+      {saveStatus === 'offline' && <span className="status-pill is-offline">Offline</span>}
+      {saveStatus === 'error' && (
+        <span className="status-pill is-error" title={saveError ?? 'Save failed'} role="status">
+          Save failed
+          <button type="button" className="status-retry" onClick={requestRetrySave}>
+            Retry
+          </button>
+        </span>
+      )}
       {meta && <span>{backlinks} backlinks</span>}
       {meta && <span>{meta.wordCount} words</span>}
     </footer>

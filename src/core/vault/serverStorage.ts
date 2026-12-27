@@ -1,4 +1,11 @@
-import type { StorageAdapter, VaultSnapshot } from '../types';
+import type { StorageAdapter, VaultFile, VaultSnapshot } from '../types';
+
+export interface VaultDelta {
+  files: VaultFile[];
+  allPaths: string[];
+  folders: string[];
+  now: number;
+}
 
 /*
  * Kho ghi chú nằm trên máy chủ (Mac mini): file markdown thật trong một thư mục
@@ -59,6 +66,22 @@ export class ServerAdapter implements StorageAdapter {
   }
   async renameFolder(oldPath: string, newPath: string): Promise<void> {
     await post(`${API}/folder/rename`, { oldPath, newPath });
+  }
+  async pollChanges(since: number): Promise<VaultDelta> {
+    const res = await call(`${API}/changes?since=${encodeURIComponent(String(since))}`);
+    const data = (await res.json()) as Partial<VaultDelta>;
+    return {
+      files: data.files ?? [],
+      allPaths: data.allPaths ?? [],
+      folders: data.folders ?? [],
+      now: typeof data.now === 'number' ? data.now : Date.now(),
+    };
+  }
+  async uploadRaw(path: string, data: Uint8Array | Blob, contentType = 'application/octet-stream'): Promise<string> {
+    const url = `${API}/raw/${encodeURIComponent(path)}`;
+    const body = data instanceof Blob ? data : new Uint8Array(data);
+    await call(url, { method: 'POST', headers: { 'content-type': contentType }, body });
+    return url;
   }
 }
 

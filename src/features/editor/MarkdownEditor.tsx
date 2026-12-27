@@ -65,6 +65,7 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
       },
       SAVE_DELAY_MS,
       journal,
+      (status, message) => useWorkspace.getState().setSaveStatus(status, message),
     );
     saverRef.current = saver;
 
@@ -121,12 +122,14 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
     // Flush when the window loses focus and when the page is about to go away: `beforeunload` runs on reload and
     // navigation, `pagehide` on tab close, and a hidden document is the last thing a backgrounded mobile tab sees.
     const flush = () => saver.flush();
+    const retry = () => saver.retry();
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden') saver.flush();
     };
     window.addEventListener('blur', flush);
     window.addEventListener('beforeunload', flush);
     window.addEventListener('pagehide', flush);
+    window.addEventListener('online', retry);
     document.addEventListener('visibilitychange', flushWhenHidden);
     // Leaving the editor (for the explorer, the title, a sidebar) saves right away, so a rename or move that
     // follows never races the debounced save.
@@ -151,6 +154,7 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
     consumeNavigation();
     const unsubscribe = useWorkspace.subscribe((state, prev) => {
       if (state.pendingNavigation !== prev.pendingNavigation) consumeNavigation();
+      if (state.retrySaveRequest !== prev.retrySaveRequest) saver.retry();
     });
 
     return () => {
@@ -158,6 +162,7 @@ export function MarkdownEditor({ path }: MarkdownEditorProps) {
       window.removeEventListener('blur', flush);
       window.removeEventListener('beforeunload', flush);
       window.removeEventListener('pagehide', flush);
+      window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', flushWhenHidden);
       scroller?.removeEventListener('scroll', onScroll);
       scrollTargetRef.current = null;

@@ -52,6 +52,38 @@ export class Vault {
     this.emit({ type: 'reload' });
   }
 
+  /**
+   * Merge remote changes (from delta polling) into the in-memory vault without writing back to the adapter.
+   * Returns true if any file or folder changed.
+   */
+  applyRemoteDelta(delta: { files: VaultFile[]; allPaths: string[]; folders: string[] }, skipPath?: string | null): boolean {
+    let changed = false;
+    const remotePaths = new Set(delta.allPaths.map((p) => normalizePath(p)));
+    for (const path of [...this.files.keys()]) {
+      if (path === skipPath) continue;
+      if (!remotePaths.has(path)) {
+        this.files.delete(path);
+        changed = true;
+      }
+    }
+    for (const f of delta.files) {
+      const path = normalizePath(f.path);
+      if (path === skipPath) continue;
+      const existing = this.files.get(path);
+      if (!existing || existing.content !== f.content || existing.mtime < f.mtime) {
+        this.files.set(path, { ...f, path });
+        changed = true;
+      }
+    }
+    const nextFolders = new Set(delta.folders.map((p) => normalizePath(p)).filter(Boolean));
+    if (nextFolders.size !== this.folders.size || [...nextFolders].some((f) => !this.folders.has(f))) {
+      this.folders = nextFolders;
+      changed = true;
+    }
+    if (changed) this.emit({ type: 'reload' });
+    return changed;
+  }
+
   // ----- queries -----
 
   getFile(path: string): VaultFile | undefined {

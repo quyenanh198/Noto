@@ -1,0 +1,17 @@
+{
+  "name": "Noto",
+  "short_name": "Noto",
+  "description": "Local-first markdown knowledge base",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#261a3d",
+  "theme_color": "#5c3aa0",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
