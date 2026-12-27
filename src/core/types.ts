@@ -78,6 +78,8 @@ export interface NoteMetadata {
   tags: TagRef[];
   headings: HeadingRef[];
   frontmatter: Record<string, unknown>;
+  /** Aliases declared in frontmatter (`aliases` / `alias`). */
+  aliases: string[];
   /** Content with frontmatter stripped; offsets in links/tags/headings refer to the full content. */
   wordCount: number;
 }

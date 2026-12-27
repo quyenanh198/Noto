@@ -28,6 +28,11 @@ export function ReadingView({ path }: ReadingViewProps) {
       path,
       resolveLink: (target) => app.vault.resolveLink(target, path),
       getEmbedContent: (p) => app.vault.getFile(p)?.content,
+      resolveAsset: (target) => {
+        if (/^data:image\//i.test(target)) return target;
+        if (app.vault.adapter.kind === 'server') return `/api/vault/raw/${encodeURIComponent(target)}`;
+        return undefined;
+      },
       strictLineBreaks,
     });
   }, [path, revision, strictLineBreaks]);
@@ -76,6 +81,19 @@ export function ReadingView({ path }: ReadingViewProps) {
     if (tag) {
       e.preventDefault();
       useWorkspace.getState().searchTag(tag.dataset.tag ?? '');
+      return;
+    }
+    const copyBtn = target.closest<HTMLButtonElement>('button.code-copy-btn');
+    if (copyBtn) {
+      const code = copyBtn.closest('.code-block-wrap')?.querySelector('pre code')?.textContent ?? '';
+      void navigator.clipboard?.writeText(code).then(() => {
+        copyBtn.textContent = 'Copied';
+        copyBtn.classList.add('is-copied');
+        window.setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('is-copied');
+        }, 1500);
+      });
       return;
     }
     const checkbox = target.closest<HTMLInputElement>('input.task-list-item-checkbox');

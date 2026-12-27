@@ -170,6 +170,90 @@
   background: transparent;
   font-size: 0.875em;
 }
+.markdown-preview .code-block-wrap {
+  margin: 0 0 1em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.markdown-preview .code-block-wrap pre {
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.markdown-preview .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.markdown-preview .code-block-lang {
+  font-family: var(--font-monospace);
+  text-transform: lowercase;
+}
+.markdown-preview .code-copy-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.markdown-preview .code-copy-btn:hover,
+.markdown-preview .code-copy-btn.is-copied {
+  color: var(--text-normal);
+  border-color: var(--interactive-accent);
+}
+
+/* ----- callouts ----- */
+
+.markdown-preview .callout {
+  margin: 0 0 1em;
+  padding: 10px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-left: 4px solid var(--interactive-accent);
+  border-radius: var(--radius-s);
+  background: var(--background-primary-alt);
+}
+.markdown-preview .callout[data-callout='warning'],
+.markdown-preview .callout[data-callout='caution'] {
+  border-left-color: oklch(75% 0.16 75);
+}
+.markdown-preview .callout[data-callout='danger'],
+.markdown-preview .callout[data-callout='error'] {
+  border-left-color: var(--text-error);
+}
+.markdown-preview .callout[data-callout='tip'],
+.markdown-preview .callout[data-callout='success'] {
+  border-left-color: oklch(70% 0.16 150);
+}
+.markdown-preview .callout-title {
+  font-weight: 600;
+  color: var(--text-normal);
+  margin-bottom: 4px;
+}
+.markdown-preview details.callout > summary.callout-title {
+  cursor: pointer;
+  user-select: none;
+}
+.markdown-preview .callout-content > :first-child {
+  margin-top: 0;
+}
+.markdown-preview .callout-content > :last-child {
+  margin-bottom: 0;
+}
+.markdown-preview .markdown-embed-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75em 0;
+  border-radius: var(--radius-s);
+}
 
 /* ----- tables ----- */
 

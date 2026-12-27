@@ -19,16 +19,18 @@ function SwitcherDialog() {
   const vaultRev = useVaultRevision();
   const indexRev = useIndexRevision();
   const history = useWorkspace((s) => s.history);
-  const rows = useMemo(
-    () =>
-      switcherRows(query, {
-        notePaths: app.vault.getMarkdownFiles().map((f) => f.path),
-        unresolvedTargets: app.index.getUnresolvedLinks().map((u) => u.target),
-        history,
-      }),
-    // The revisions are listed so the list follows vault and index changes.
-    [query, history, vaultRev, indexRev],
-  );
+  const rows = useMemo(() => {
+    const aliases: Record<string, string[]> = {};
+    for (const meta of app.index.getAllMetadata()) {
+      if (meta.aliases.length > 0) aliases[meta.path] = meta.aliases;
+    }
+    return switcherRows(query, {
+      notePaths: app.vault.getMarkdownFiles().map((f) => f.path),
+      unresolvedTargets: app.index.getUnresolvedLinks().map((u) => u.target),
+      history,
+      aliases,
+    });
+  }, [query, history, vaultRev, indexRev]);
 
   const select = (row: SwitcherRow, newTab: boolean) => {
     // An invalid name is shown disabled: leave the query in place so it can be corrected.
